@@ -7,7 +7,9 @@ import { Anton, IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { PastEventStub } from "@/components/PastEventStub";
 import { getPastEvents, getPublishedEvents, getCallableErrorMessage } from "@/lib/functions";
 import type { EventSession, EventSummary } from "@/lib/types";
-import { eventEndsAt, eventSessions } from "@/lib/eventShape";
+import { chapterOf, eventEndsAt, eventSessions } from "@/lib/eventShape";
+import { isChristmasSeason } from "@/lib/season";
+import { ChristmasRibbon } from "@/components/ChristmasField";
 
 /**
  * LoveGate homepage.
@@ -220,6 +222,31 @@ function CoverArt({
   const showImage = Boolean(event.coverPhotoUrl) && !failed;
   const isHero = variant === "hero";
 
+  // A Christmas event with no flyer yet: its own white page in miniature, the
+  // chapter's globe hung as an ornament, rather than a generic gradient.
+  if (!showImage && event.theme === "christmas") {
+    const chapter = chapterOf(event);
+    return (
+      <div className="relative flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#FFF4DE,#FFFDF9_60%)] p-4 text-center">
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[7%] bg-[linear-gradient(180deg,#2B7352,#1F5C42)]" />
+        {isHero && <div aria-hidden className="absolute top-[6%] left-1/2 h-[26%] w-0.5 -translate-x-1/2 bg-[#C8922A]" />}
+        <div
+          className={`relative overflow-hidden rounded-full bg-white shadow-[inset_0_0_0_3px_#C8922A] ${
+            isHero ? "mt-[10%] h-[34%] aspect-square" : "h-12 w-12"
+          }`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={chapter.logoOnLight} alt="" className="h-full w-full object-contain p-[9%]" />
+        </div>
+        {isHero && (
+          <span className="max-w-[90%] text-[clamp(26px,6vw,44px)] leading-[0.95] font-extrabold tracking-[-0.03em] text-[#1C1814]">
+            {event.name}
+          </span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className="relative h-full w-full overflow-hidden"
@@ -401,6 +428,7 @@ function Hero({ event }: { event: EventSummary }) {
         aria-hidden
         className="absolute inset-0 bg-[linear-gradient(180deg,rgba(18,8,7,0.55)_0%,rgba(18,8,7,0.75)_60%,#120807_100%)]"
       />
+      {isChristmasSeason() && <ChristmasRibbon className="absolute inset-0" />}
 
       {/* Top padding clears the floating header, which is taller on mobile
           relative to the content beneath it. */}
@@ -893,6 +921,11 @@ export default function HomePage() {
         )}
 
         <div className="mx-auto max-w-[1240px] px-5 pb-20 sm:px-8 sm:pb-24">
+          {isChristmasSeason() && (
+            <p className="pt-12 text-[clamp(20px,3vw,26px)] font-semibold tracking-[-0.02em] text-[#1F5C42] sm:pt-14">
+              Merry Christmas from all of us at Love Inc.
+            </p>
+          )}
           {featured && <OtherEvents events={rest} />}
           <GoodToKnow event={featured} />
         </div>

@@ -9,6 +9,7 @@ import { FireBackground } from "@/components/FireBackground";
 import { StaffNav } from "@/components/StaffNav";
 import { accentStyle } from "@/lib/accent";
 import { getStaffEvents } from "@/lib/functions";
+import { isChristmasSeason } from "@/lib/season";
 import { sortStaffEvents } from "@/lib/eventWindow";
 import { useOfflineCheckin, type CheckinOutcome } from "@/lib/useOfflineCheckin";
 import type { RosterEntry } from "@/lib/offlineStore";
@@ -146,7 +147,15 @@ function OutcomeBanner({ outcome }: { outcome: CheckinOutcome }) {
         checkedIn ? "border border-sage/35 bg-sage/15 text-sage" : "bg-cream/[0.06] text-cream/60"
       }`}
     >
-      <span className={`h-2 w-2 shrink-0 rounded-full ${checkedIn ? "bg-sage" : "bg-cream/40"}`} />
+      {checkedIn && isChristmasSeason() ? (
+        // Still, not ringing: this shows for every arrival, all evening.
+        <svg aria-hidden viewBox="-30 -8 60 66" className="h-4 w-4 shrink-0 text-gold">
+          <path d="M0 0c-15 0-23 13-23 30l-5 14h56l-5-14c0-17-8-30-23-30z" fill="currentColor" />
+          <circle cy="53" r="6" fill="currentColor" />
+        </svg>
+      ) : (
+        <span className={`h-2 w-2 shrink-0 rounded-full ${checkedIn ? "bg-sage" : "bg-cream/40"}`} />
+      )}
       {checkedIn ? `${outcome.name} checked in.` : `${outcome.name} was already checked in.`}
       {outcome.offline && checkedIn && <span className="text-xs text-cream/45">· saved offline</span>}
     </p>

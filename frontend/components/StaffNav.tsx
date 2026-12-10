@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebaseClient";
 import { splitByWindow } from "@/lib/eventWindow";
+import { isChristmasSeason } from "@/lib/season";
 import type { EventSummary } from "@/lib/types";
 
 /**
@@ -144,6 +145,12 @@ export function StaffNav({
           </button>
         </div>
       </div>
+      {isChristmasSeason() && (
+        <div
+          aria-hidden
+          className="absolute inset-x-0 -bottom-px h-[3px] bg-[linear-gradient(180deg,#C9324C,#7E1830)]"
+        />
+      )}
     </header>
   );
 }

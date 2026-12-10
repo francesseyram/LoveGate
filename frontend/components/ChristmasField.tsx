@@ -73,6 +73,15 @@ function Defs() {
           <stop offset="0.88" stopColor="#C8922A" />
           <stop offset="1" stopColor="#7E1830" />
         </linearGradient>
+        <linearGradient id="xmas-velvet-h" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#7E1830" />
+          <stop offset="0.14" stopColor="#C8922A" />
+          <stop offset="0.24" stopColor="#A3203A" />
+          <stop offset="0.5" stopColor="#C9324C" />
+          <stop offset="0.76" stopColor="#A3203A" />
+          <stop offset="0.86" stopColor="#C8922A" />
+          <stop offset="1" stopColor="#7E1830" />
+        </linearGradient>
         <radialGradient id="xmas-bell" cx="35%" cy="30%" r="80%">
           <stop offset="0" stopColor="#FFF1C9" />
           <stop offset="0.45" stopColor="#E2AE45" />
@@ -128,12 +137,7 @@ function Ribbon({
         <rect x="-12" y="-10" width="24" height={length + 10} fill="url(#xmas-velvet)" />
         <Bow y={bowAt} />
         <g transform={`translate(0 ${length})`}>
-          <g className="xmas-ring" style={{ animationDuration: `${ring}s` }}>
-            <circle cy="-2" r="5" fill="none" stroke="#B47F1E" strokeWidth="3" />
-            <path d="M0 0c-15 0-23 13-23 30l-5 14h56l-5-14c0-17-8-30-23-30z" fill="url(#xmas-bell)" />
-            <rect x="-30" y="42" width="60" height="5" rx="2.5" fill="#B47F1E" />
-            <circle cy="53" r="6" fill="#9C6A14" />
-          </g>
+          <Bell ring={ring} />
         </g>
       </svg>
     </div>
@@ -153,6 +157,63 @@ function Bauble({ at, thread, r, fill, dur }: (typeof BAUBLES)[number]) {
         <rect x="-6" y={thread - 2} width="12" height="10" rx="2" fill="#C8922A" />
         <circle cy={thread + 8 + r} r={r} fill={fill} />
         <ellipse cx={-r * 0.35} cy={thread + 8 + r * 0.6} rx={r * 0.28} ry={r * 0.18} fill="#fff" opacity="0.55" />
+      </svg>
+    </div>
+  );
+}
+
+/** Falling snow. Pale blue-grey on a light ground; pass cream for a dark one. */
+function Snow({ color = "#AFBCCB" }: { color?: string }) {
+  return FLAKES.map((flake) => (
+    <svg
+      key={flake.at}
+      viewBox="-8 -8 16 16"
+      className="xmas-fall absolute top-0"
+      style={
+        {
+          left: `${flake.at}%`,
+          width: flake.size,
+          height: flake.size,
+          animationDuration: `${flake.dur}s`,
+          animationDelay: `${flake.delay}s`,
+          "--drift": `${flake.drift}px`,
+        } as CSSProperties
+      }
+    >
+      <path d="M0-7V7M-6-3.5L6 3.5M-6 3.5L6-3.5" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  ));
+}
+
+function Bell({ ring }: { ring: number }) {
+  return (
+    <g className="xmas-ring" style={{ animationDuration: `${ring}s` }}>
+      <circle cy="-2" r="5" fill="none" stroke="#B47F1E" strokeWidth="3" />
+      <path d="M0 0c-15 0-23 13-23 30l-5 14h56l-5-14c0-17-8-30-23-30z" fill="url(#xmas-bell)" />
+      <rect x="-30" y="42" width="60" height="5" rx="2.5" fill="#B47F1E" />
+      <circle cy="53" r="6" fill="#9C6A14" />
+    </g>
+  );
+}
+
+/**
+ * The season's touch for a dark page (the homepage hero): a velvet ribbon tied
+ * across it in a bow with two bells, and snow. Fills its container.
+ */
+export function ChristmasRibbon({ className = "" }: { className?: string }) {
+  return (
+    <div aria-hidden className={`pointer-events-none overflow-hidden ${className}`}>
+      <Defs />
+      <Snow color="#FBF3E7" />
+      <div className="absolute inset-x-0 top-[calc(max(1rem,env(safe-area-inset-top))+62px)] h-3.5 bg-[linear-gradient(180deg,#7E1830,#C8922A_14%,#A3203A_24%,#C9324C_50%,#A3203A_76%,#C8922A_86%,#7E1830)] sm:top-[86px] sm:h-[18px]" />
+      <svg viewBox="-60 -30 120 130" className="absolute top-[calc(max(1rem,env(safe-area-inset-top))+38px)] right-[8%] w-20 sm:top-[60px] sm:w-24">
+        <Bow />
+        <g transform="translate(-17 36) scale(0.55)">
+          <Bell ring={1.6} />
+        </g>
+        <g transform="translate(17 36) scale(0.55)">
+          <Bell ring={1.9} />
+        </g>
       </svg>
     </div>
   );
@@ -219,25 +280,7 @@ export function ChristmasField({ className = "" }: { className?: string }) {
       ))}
       <Holly />
 
-      {FLAKES.map((flake) => (
-        <svg
-          key={flake.at}
-          viewBox="-8 -8 16 16"
-          className="xmas-fall absolute top-0"
-          style={
-            {
-              left: `${flake.at}%`,
-              width: flake.size,
-              height: flake.size,
-              animationDuration: `${flake.dur}s`,
-              animationDelay: `${flake.delay}s`,
-              "--drift": `${flake.drift}px`,
-            } as CSSProperties
-          }
-        >
-          <path d="M0-7V7M-6-3.5L6 3.5M-6 3.5L6-3.5" stroke="#AFBCCB" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      ))}
+      <Snow />
 
       <svg viewBox="0 0 480 140" className="absolute bottom-0 left-0 w-[46%] max-w-[480px]">
         <path

@@ -22,7 +22,22 @@ export const auth = getAuth(firebaseApp);
  */
 const FUNCTIONS_REGION = process.env.NEXT_PUBLIC_FIREBASE_FUNCTIONS_REGION || "europe-west1";
 
-export const functions = getFunctions(firebaseApp, FUNCTIONS_REGION);
+/**
+ * Previewing emulator mode through a tunnel (ngrok) for someone on another
+ * machine: their 127.0.0.1 is their own computer, so the emulators are reached
+ * through the page's own origin instead, which next.config.ts forwards to
+ * them. Functions go by custom domain because the SDK only ever talks to a
+ * functions emulator over plain http, which an https page can't call.
+ */
+const VIA_PAGE =
+  process.env.NEXT_PUBLIC_USE_EMULATORS === "1" &&
+  process.env.NEXT_PUBLIC_EMULATOR_PROXY === "1" &&
+  typeof window !== "undefined";
+
+export const functions = getFunctions(
+  firebaseApp,
+  VIA_PAGE ? `${window.location.origin}/__functions` : FUNCTIONS_REGION
+);
 
 /**
  * Point `npm run dev` at the local emulators instead of the deployed backend.
@@ -39,7 +54,10 @@ export const functions = getFunctions(firebaseApp, FUNCTIONS_REGION);
  */
 const USE_EMULATORS = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
 
-if (USE_EMULATORS && typeof window !== "undefined") {
+if (VIA_PAGE) {
+  connectAuthEmulator(auth, window.location.origin, { disableWarnings: true });
+  console.info("Firebase: using local emulators through this page's origin");
+} else if (USE_EMULATORS && typeof window !== "undefined") {
   connectFunctionsEmulator(functions, "127.0.0.1", 5001);
   // `disableWarnings` only silences the banner the SDK prints over the page;
   // it does not weaken anything, and the console still says where auth points.
