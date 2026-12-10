@@ -6,6 +6,7 @@ import { AuthGuard } from "@/components/AuthGuard";
 import { CheckinScanner } from "@/components/CheckinScanner";
 import { CheckinSearch } from "@/components/CheckinSearch";
 import { FireBackground } from "@/components/FireBackground";
+import { ChristmasSnow } from "@/components/ChristmasField";
 import { StaffNav } from "@/components/StaffNav";
 import { accentStyle } from "@/lib/accent";
 import { getStaffEvents } from "@/lib/functions";
@@ -248,15 +249,19 @@ function CheckinTool() {
   const rosterReady = checkin.roster !== null;
   const selectedEvent = events.find((e) => e.id === eventId);
   const yetToArrive = Math.max(0, checkin.attendeeCount - checkin.checkedInCount);
+  const christmas = isChristmasSeason();
 
   return (
     <main
-      className={`${anton.variable} ${oswald.variable} relative min-h-[100svh] overflow-hidden bg-[radial-gradient(circle_at_50%_0%,#4a1216_0%,#22090a_38%,#130807_65%,#0D0705_100%)] font-sans text-cream`}
+      className={`${anton.variable} ${oswald.variable} relative min-h-[100svh] overflow-hidden font-sans text-cream ${
+        christmas ? "bg-[radial-gradient(circle_at_50%_0%,#1F4A36_0%,#0F2A1F_38%,#0A1A13_65%,#07110C_100%)]" : "bg-[radial-gradient(circle_at_50%_0%,#4a1216_0%,#22090a_38%,#130807_65%,#0D0705_100%)]"
+      }`}
       // The accent only: the door runs on phones all evening, so it keeps the
       // light ember layer rather than the event's full animated backdrop.
       style={accentStyle(selectedEvent)}
     >
-      <FireBackground />
+      {/* At Christmas, snow in place of embers: a winter night, not a fire. */}
+      {christmas ? <ChristmasSnow className="absolute inset-0" /> : <FireBackground />}
 
       <div className="relative z-10 flex min-h-[100svh] flex-col">
         {/* Full-width operations bar: context and connection state, always visible. */}

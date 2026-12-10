@@ -9,7 +9,7 @@ import { getPastEvents, getPublishedEvents, getCallableErrorMessage } from "@/li
 import type { EventSession, EventSummary } from "@/lib/types";
 import { chapterOf, eventEndsAt, eventSessions } from "@/lib/eventShape";
 import { isChristmasSeason } from "@/lib/season";
-import { ChristmasRibbon } from "@/components/ChristmasField";
+import { ChristmasField } from "@/components/ChristmasField";
 
 /**
  * LoveGate homepage.
@@ -53,6 +53,53 @@ const ARCHIVE_PREVIEW = 4;
 const ASSUMED_RUN_TIME_MS = 6 * 60 * 60 * 1000;
 
 const ACCRA = "Africa/Accra";
+
+/**
+ * The hero's two looks. Most of the year it's the dark stage the flyers sit
+ * on. At Christmas (lib/season.ts) it's the white, snowy scene the Christmas
+ * events wear, with pine green and gilt in place of crimson; red stays only
+ * in the decorations. The Christmas ground is painted by the wrapper in
+ * HomePage that holds the scene, so the skeleton and the hero share one.
+ */
+const DARK = {
+  ground: "bg-[#120807]",
+  ink: "text-cream",
+  body: "text-cream/65",
+  faint: "text-cream/45",
+  muted: "text-cream/55",
+  accent: "text-gold",
+  chip: "bg-white/10 text-cream/75",
+  open: "bg-coral text-white",
+  cta: "bg-coral text-white shadow-[0_18px_40px_-14px_rgba(178,58,72,0.9)] hover:bg-coral-dark",
+  cell: "bg-white/8 ring-white/10",
+  card: "bg-white/6 ring-white/10",
+  cover: "ring-white/12 shadow-[0_50px_90px_-35px_rgba(0,0,0,0.95)]",
+  live: "bg-coral",
+  liveBox: "bg-coral/15 ring-coral/30",
+  skeleton: "bg-white/6",
+  top: "pt-24 sm:pt-28 lg:pt-32",
+};
+const LIGHT: typeof DARK = {
+  ground: "",
+  ink: "text-ink",
+  body: "text-ink/70",
+  faint: "text-ink/55",
+  muted: "text-ink/60",
+  accent: "text-[#8A6212]",
+  chip: "bg-ink/[0.06] text-ink/70",
+  open: "bg-[#1F5C42] text-white",
+  cta: "bg-[#1F5C42] text-white shadow-[0_18px_40px_-14px_rgba(31,92,66,0.75)] hover:bg-[#173F2E]",
+  cell: "bg-white ring-ink/10",
+  card: "bg-white ring-ink/10",
+  cover: "ring-ink/10 shadow-[0_40px_70px_-35px_rgba(60,40,10,0.45)]",
+  live: "bg-[#1F5C42]",
+  liveBox: "bg-[#1F5C42]/10 ring-[#1F5C42]/25",
+  skeleton: "bg-ink/[0.06]",
+  // Also clears the garland hanging under the header.
+  top: "pt-44 sm:pt-48 lg:pt-52",
+};
+type Look = typeof DARK;
+const lookNow = (): Look => (isChristmasSeason() ? LIGHT : DARK);
 
 /** Soonest first, with anything already over removed. */
 function toUpcoming(list: EventSummary[]): EventSummary[] {
@@ -121,7 +168,7 @@ function useNow(): number {
  * Live countdown to the door opening. Sits in the hero because "how long have
  * I got" is the one thing that changes between visits.
  */
-function Countdown({ sessions }: { sessions: EventSession[] }) {
+function Countdown({ sessions, look }: { sessions: EventSession[]; look: Look }) {
   const now = useNow();
 
   // 0 until the store is subscribed; reserving the height stops the hero from
@@ -140,12 +187,12 @@ function Countdown({ sessions }: { sessions: EventSession[] }) {
 
   if (diff <= 0) {
     return (
-      <div className="flex items-center gap-2.5 rounded-2xl bg-coral/15 px-4 py-3.5 ring-1 ring-coral/30">
+      <div className={`flex items-center gap-2.5 rounded-2xl px-4 py-3.5 ring-1 ${look.liveBox}`}>
         <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full rounded-full bg-coral opacity-70 motion-safe:animate-ping" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-coral" />
+          <span className={`absolute inline-flex h-full w-full rounded-full opacity-70 motion-safe:animate-ping ${look.live}`} />
+          <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${look.live}`} />
         </span>
-        <span className="text-[15px] font-bold text-cream">Happening now, doors are open</span>
+        <span className={`text-[15px] font-bold ${look.ink}`}>Happening now, doors are open</span>
       </div>
     );
   }
@@ -160,19 +207,19 @@ function Countdown({ sessions }: { sessions: EventSession[] }) {
 
   return (
     <div>
-      <p className="text-[11px] font-bold tracking-[0.16em] text-cream/45 uppercase">{label}</p>
+      <p className={`text-[11px] font-bold tracking-[0.16em] uppercase ${look.faint}`}>{label}</p>
       {/* The digits retick every second; a screen reader gets the static date
           from the sr-only line instead of an endless stream of updates. */}
       <div aria-hidden className="mt-2.5 flex gap-2 sm:gap-2.5">
         {cells.map((cell) => (
           <div
             key={cell.label}
-            className="min-w-[60px] flex-1 rounded-xl bg-white/8 px-2 py-2.5 text-center ring-1 ring-white/10 sm:min-w-[70px] sm:flex-none"
+            className={`min-w-[60px] flex-1 rounded-xl px-2 py-2.5 text-center ring-1 sm:min-w-[70px] sm:flex-none ${look.cell}`}
           >
-            <div className="text-[24px] leading-none font-extrabold tracking-[-0.02em] tabular-nums text-cream sm:text-[28px]">
+            <div className={`text-[24px] leading-none font-extrabold tracking-[-0.02em] tabular-nums sm:text-[28px] ${look.ink}`}>
               {String(cell.value).padStart(2, "0")}
             </div>
-            <div className="mt-1.5 text-[10px] font-semibold tracking-[0.12em] text-cream/45 uppercase">
+            <div className={`mt-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase ${look.faint}`}>
               {cell.label}
             </div>
           </div>
@@ -365,23 +412,23 @@ function StarIcon({ className = "" }: IconProps) {
    ---------------------------------------------------------------------- */
 
 /** When and where for a single-session event — the hero's original layout. */
-function SessionDetails({ session }: { session: EventSession }) {
+function SessionDetails({ session, look }: { session: EventSession; look: Look }) {
   return (
     <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:gap-10">
       <div className="flex items-start gap-3">
-        <CalendarIcon className="mt-0.5 text-gold" />
+        <CalendarIcon className={`mt-0.5 ${look.accent}`} />
         <div>
-          <p className="text-[15px] font-semibold text-cream sm:text-[15.5px]">
+          <p className={`text-[15px] font-semibold sm:text-[15.5px] ${look.ink}`}>
             {fullDateOf(session.startsAt)}
           </p>
-          <p className="text-[14px] text-cream/55">{timeOf(session.startsAt)}</p>
+          <p className={`text-[14px] ${look.muted}`}>{timeOf(session.startsAt)}</p>
         </div>
       </div>
       {session.location && (
         <div className="flex items-start gap-3">
-          <PinIcon className="mt-0.5 text-gold" />
+          <PinIcon className={`mt-0.5 ${look.accent}`} />
           <div>
-            <p className="text-[15px] font-semibold text-cream sm:text-[15.5px]">
+            <p className={`text-[15px] font-semibold sm:text-[15.5px] ${look.ink}`}>
               {session.location}
             </p>
             {session.locationUrl && (
@@ -389,7 +436,7 @@ function SessionDetails({ session }: { session: EventSession }) {
                 href={session.locationUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="-my-1 inline-flex min-h-11 items-center rounded text-[14.5px] font-semibold text-gold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                className={`-my-1 inline-flex min-h-11 items-center rounded text-[14.5px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${look.accent}`}
               >
                 Open in Maps
               </a>
@@ -406,9 +453,12 @@ function Hero({ event }: { event: EventSummary }) {
   // would just look like a rendering fault.
   const [bleed, setBleed] = useState<string | null>(null);
   const sessions = eventSessions(event);
+  const look = lookNow();
 
   return (
-    <section className="relative isolate overflow-hidden bg-[#120807]">
+    <section className={`relative isolate overflow-hidden ${look.ground}`}>
+      {look === DARK && (
+        <>
       {bleed && (
         <Image
           src={bleed}
@@ -428,17 +478,20 @@ function Hero({ event }: { event: EventSummary }) {
         aria-hidden
         className="absolute inset-0 bg-[linear-gradient(180deg,rgba(18,8,7,0.55)_0%,rgba(18,8,7,0.75)_60%,#120807_100%)]"
       />
-      {isChristmasSeason() && <ChristmasRibbon className="absolute inset-0" />}
+        </>
+      )}
 
       {/* Top padding clears the floating header, which is taller on mobile
           relative to the content beneath it. */}
-      <div className="relative mx-auto grid max-w-[1240px] items-center gap-8 px-5 pt-24 pb-14 sm:gap-10 sm:px-8 sm:pt-28 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-16 lg:pt-32 lg:pb-24">
+      <div
+        className={`relative mx-auto grid max-w-[1240px] items-center gap-8 px-5 pb-14 sm:gap-10 sm:px-8 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-16 lg:pb-24 ${look.top}`}
+      >
         <div className="mx-auto w-full max-w-[270px] sm:max-w-[330px] lg:mx-0 lg:max-w-none">
           <Link
             href={`/events/${event.slug}`}
             tabIndex={-1}
             aria-hidden
-            className="relative block aspect-[4/5] overflow-hidden rounded-2xl ring-1 shadow-[0_50px_90px_-35px_rgba(0,0,0,0.95)] ring-white/12 transition duration-300 hover:scale-[1.015]"
+            className={`relative block aspect-[4/5] overflow-hidden rounded-2xl ring-1 transition duration-300 hover:scale-[1.015] ${look.cover}`}
           >
             <CoverArt event={event} variant="hero" onResolved={setBleed} />
           </Link>
@@ -450,50 +503,50 @@ function Hero({ event }: { event: EventSummary }) {
               <StarIcon className="h-3.5 w-3.5" />
               Featured event
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-coral px-3.5 py-1.5 text-[11px] font-bold tracking-[0.1em] text-white uppercase">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold tracking-[0.1em] uppercase ${look.open}`}>
               <TicketIcon className="h-3.5 w-3.5" />
               Registration open
             </span>
-            <span className="rounded-full bg-white/10 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.1em] text-cream/75 uppercase">
+            <span className={`rounded-full px-3.5 py-1.5 text-[11px] font-bold tracking-[0.1em] uppercase ${look.chip}`}>
               Free
             </span>
           </div>
 
-          <h1 className="mt-4 text-[clamp(38px,8vw,78px)] leading-[0.98] font-extrabold tracking-[-0.045em] text-cream sm:mt-5">
+          <h1 className={`mt-4 text-[clamp(38px,8vw,78px)] leading-[0.98] font-extrabold tracking-[-0.045em] sm:mt-5 ${look.ink}`}>
             {event.name}
           </h1>
 
           {event.description && (
-            <p className="mt-3.5 line-clamp-3 max-w-[54ch] text-[15.5px] leading-relaxed text-cream/65 sm:text-[17px]">
+            <p className={`mt-3.5 line-clamp-3 max-w-[54ch] text-[15.5px] leading-relaxed sm:text-[17px] ${look.body}`}>
               {event.description}
             </p>
           )}
 
           {sessions.length === 1 ? (
-            <SessionDetails session={sessions[0]} />
+            <SessionDetails session={sessions[0]} look={look} />
           ) : (
             <ol className="mt-6 grid w-full gap-3 sm:grid-cols-2">
               {sessions.map((session) => (
                 <li
                   key={`${session.name}-${session.startsAt}`}
-                  className="rounded-2xl bg-white/6 p-4 ring-1 ring-white/10"
+                  className={`rounded-2xl p-4 ring-1 ${look.card}`}
                 >
-                  <p className="text-[11px] font-bold tracking-[0.14em] text-gold uppercase">
+                  <p className={`text-[11px] font-bold tracking-[0.14em] uppercase ${look.accent}`}>
                     {session.name}
                   </p>
-                  <p className="mt-1.5 text-[15px] font-semibold text-cream">
+                  <p className={`mt-1.5 text-[15px] font-semibold ${look.ink}`}>
                     {fullDateOf(session.startsAt)}
                   </p>
-                  <p className="text-[14px] text-cream/55">{timeOf(session.startsAt)}</p>
+                  <p className={`text-[14px] ${look.muted}`}>{timeOf(session.startsAt)}</p>
                   {session.location && (
-                    <p className="mt-2 text-[14px] leading-snug text-cream/70">{session.location}</p>
+                    <p className={`mt-2 text-[14px] leading-snug ${look.body}`}>{session.location}</p>
                   )}
                   {session.locationUrl && (
                     <a
                       href={session.locationUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="-my-1 inline-flex min-h-11 items-center rounded text-[14px] font-semibold text-gold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                      className={`-my-1 inline-flex min-h-11 items-center rounded text-[14px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${look.accent}`}
                     >
                       Open in Maps
                     </a>
@@ -503,23 +556,23 @@ function Hero({ event }: { event: EventSummary }) {
             </ol>
           )}
           {sessions.length > 1 && (
-            <p className="mt-3 text-[13.5px] text-cream/55">
+            <p className={`mt-3 text-[13.5px] ${look.muted}`}>
               One registration, one ticket for all {sessions.length}.
             </p>
           )}
 
           <div className="mt-7 w-full sm:w-auto">
-            <Countdown sessions={sessions} />
+            <Countdown sessions={sessions} look={look} />
           </div>
 
           <Link
             href={`/events/${event.slug}`}
-            className="mt-7 inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-coral px-8 py-4 text-[16.5px] font-bold text-white shadow-[0_18px_40px_-14px_rgba(178,58,72,0.9)] transition hover:bg-coral-dark focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold active:translate-y-px sm:w-auto sm:text-[17px]"
+            className={`mt-7 inline-flex w-full items-center justify-center gap-2.5 rounded-full px-8 py-4 text-[16.5px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold active:translate-y-px sm:w-auto sm:text-[17px] ${look.cta}`}
           >
             Get your free ticket
             <span aria-hidden>→</span>
           </Link>
-          <p className="mt-3 w-full text-center text-[13.5px] text-cream/45 sm:text-left">
+          <p className={`mt-3 w-full text-center text-[13.5px] sm:text-left ${look.faint}`}>
             Takes about a minute · no account needed
           </p>
         </div>
@@ -801,28 +854,33 @@ function Placeholder({
   body: string;
   action?: React.ReactNode;
 }) {
+  const look = lookNow();
   return (
-    <section className="bg-[#120807] px-5 pt-28 pb-24 text-center sm:px-8">
-      <h1 className="text-[clamp(28px,5vw,44px)] font-extrabold tracking-[-0.035em] text-cream">
+    <section className={`px-5 pb-24 text-center sm:px-8 ${look.ground} ${look === LIGHT ? look.top : "pt-28"}`}>
+      <h1 className={`text-[clamp(28px,5vw,44px)] font-extrabold tracking-[-0.035em] ${look.ink}`}>
         {title}
       </h1>
-      <p className="mx-auto mt-4 max-w-[46ch] text-[16px] leading-relaxed text-cream/60">{body}</p>
+      <p className={`mx-auto mt-4 max-w-[46ch] text-[16px] leading-relaxed ${look.muted}`}>{body}</p>
       {action && <div className="mt-8">{action}</div>}
     </section>
   );
 }
 
 function HeroSkeleton() {
+  const look = lookNow();
+  const bar = `animate-pulse ${look.skeleton}`;
   return (
-    <section aria-busy className="bg-[#120807]">
-      <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 pt-24 pb-14 sm:px-8 sm:pt-28 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-16 lg:pt-32 lg:pb-24">
-        <div className="mx-auto aspect-[4/5] w-full max-w-[270px] animate-pulse rounded-2xl bg-white/6 sm:max-w-[330px] lg:mx-0 lg:max-w-none" />
+    <section aria-busy className={look.ground}>
+      <div
+        className={`mx-auto grid max-w-[1240px] items-center gap-8 px-5 pb-14 sm:px-8 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-16 lg:pb-24 ${look.top}`}
+      >
+        <div className={`mx-auto aspect-[4/5] w-full max-w-[270px] rounded-2xl sm:max-w-[330px] lg:mx-0 lg:max-w-none ${bar}`} />
         <div className="flex w-full flex-col gap-5">
-          <div className="h-7 w-52 animate-pulse rounded-full bg-white/6" />
-          <div className="h-14 w-4/5 animate-pulse rounded-2xl bg-white/6" />
-          <div className="h-4 w-full animate-pulse rounded-full bg-white/6" />
-          <div className="h-[78px] w-full max-w-[320px] animate-pulse rounded-xl bg-white/6" />
-          <div className="h-14 w-full animate-pulse rounded-full bg-white/6 sm:w-64" />
+          <div className={`h-7 w-52 rounded-full ${bar}`} />
+          <div className={`h-14 w-4/5 rounded-2xl ${bar}`} />
+          <div className={`h-4 w-full rounded-full ${bar}`} />
+          <div className={`h-[78px] w-full max-w-[320px] rounded-xl ${bar}`} />
+          <div className={`h-14 w-full rounded-full sm:w-64 ${bar}`} />
         </div>
       </div>
       <p className="sr-only">Loading events</p>
@@ -865,6 +923,7 @@ export default function HomePage() {
   }
 
   const [featured, ...rest] = events ?? [];
+  const christmas = isChristmasSeason();
 
   return (
     <div
@@ -874,9 +933,13 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-[1240px] items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:px-8 sm:pt-5 sm:pb-5">
           <Link
             href="/"
-            className="-ml-1 flex min-h-11 items-center gap-2.5 rounded-lg px-1 text-cream focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+            className={`-ml-1 flex min-h-11 items-center gap-2.5 rounded-lg px-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold ${
+              christmas ? "text-ink" : "text-cream"
+            }`}
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-coral text-cream">
+            <span
+              className={`flex h-9 w-9 items-center justify-center rounded-xl text-cream ${christmas ? "bg-[#1F5C42]" : "bg-coral"}`}
+            >
               <GateMark className="h-5 w-5" />
             </span>
             <span className="text-[19px] font-extrabold tracking-[-0.035em] sm:text-[20px]">
@@ -885,7 +948,9 @@ export default function HomePage() {
           </Link>
           <Link
             href="/login"
-            className="flex min-h-11 items-center rounded-full px-3.5 text-[14px] font-semibold text-cream/60 transition hover:bg-white/10 hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-4"
+            className={`flex min-h-11 items-center rounded-full px-3.5 text-[14px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-4 ${
+              christmas ? "text-ink/60 hover:bg-ink/5 hover:text-ink" : "text-cream/60 hover:bg-white/10 hover:text-cream"
+            }`}
           >
             Staff sign-in
           </Link>
@@ -893,6 +958,14 @@ export default function HomePage() {
       </header>
 
       <main>
+        <div className={christmas ? "relative isolate bg-[radial-gradient(ellipse_at_50%_0%,#FFF4DE_0%,#FFFDF9_60%)]" : undefined}>
+          {christmas && (
+            // Hangs below the floating header, so the garland never runs under the wordmark.
+            <ChristmasField
+              compact
+              className="absolute inset-x-0 top-[calc(max(1rem,env(safe-area-inset-top))+60px)] bottom-0 sm:top-[84px]"
+            />
+          )}
         {error ? (
           <Placeholder
             title="Couldn't load events"
@@ -919,6 +992,7 @@ export default function HomePage() {
         ) : (
           <Hero event={featured} />
         )}
+        </div>
 
         <div className="mx-auto max-w-[1240px] px-5 pb-20 sm:px-8 sm:pb-24">
           {isChristmasSeason() && (
@@ -933,7 +1007,7 @@ export default function HomePage() {
         <Archive events={past} />
       </main>
 
-      <footer className="bg-[#120807] text-cream">
+      <footer className={`text-cream ${christmas ? "bg-[#123526]" : "bg-[#120807]"}`}>
         <div className="mx-auto flex max-w-[1240px] flex-col gap-8 px-5 pt-12 pb-[max(3rem,calc(env(safe-area-inset-bottom)+2rem))] sm:px-8 sm:pt-14 sm:pb-14 md:flex-row md:items-start md:justify-between">
           <div className="flex items-start gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}

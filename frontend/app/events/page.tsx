@@ -6,6 +6,8 @@ import { Anton, IBM_Plex_Mono } from "next/font/google";
 import { PastEventStub, STUB_GROUND } from "@/components/PastEventStub";
 import { getPastEvents, getPublishedEvents, getCallableErrorMessage } from "@/lib/functions";
 import type { EventSummary } from "@/lib/types";
+import { isChristmasSeason } from "@/lib/season";
+import { ChristmasSnow } from "@/components/ChristmasField";
 
 /**
  * The archive.
@@ -75,19 +77,23 @@ export default function EventsArchivePage() {
   }, []);
 
   const next = open[0];
+  const christmas = isChristmasSeason();
 
   return (
     <div
       className={`${anton.variable} ${plexMono.variable} min-h-[100svh] font-sans text-cream`}
       style={{ background: STUB_GROUND }}
     >
-      <header className="border-b border-cream/8">
+      {christmas && <ChristmasSnow className="fixed inset-0" />}
+      <header className="relative border-b border-cream/8">
         <div className="mx-auto flex max-w-[1240px] items-center justify-between px-5 py-3.5 sm:px-8">
           <Link
             href="/"
             className="-ml-1 flex min-h-11 items-center gap-2.5 rounded-lg px-1 text-cream transition hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-coral text-cream">
+            <span
+              className={`flex h-8 w-8 items-center justify-center rounded-lg text-cream ${christmas ? "bg-[#1F5C42]" : "bg-coral"}`}
+            >
               <GateMark className="h-4.5 w-4.5" />
             </span>
             <span className="text-[17px] font-extrabold tracking-[-0.035em]">LoveGate</span>
@@ -101,15 +107,21 @@ export default function EventsArchivePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1240px] px-5 pt-12 pb-20 sm:px-8 sm:pt-16 sm:pb-24">
+      <main className="relative mx-auto max-w-[1240px] px-5 pt-12 pb-20 sm:px-8 sm:pt-16 sm:pb-24">
         {next && (
           <Link
             href={`/events/${next.slug}`}
-            className="group mb-10 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-coral/35 bg-coral/10 px-4 py-3.5 transition hover:border-coral/60 hover:bg-coral/15 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold sm:mb-12"
+            className={`group mb-10 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border px-4 py-3.5 transition focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold sm:mb-12 ${
+              christmas
+                ? "border-[#2B7352]/50 bg-[#2B7352]/15 hover:border-[#2B7352]/80 hover:bg-[#2B7352]/25"
+                : "border-coral/35 bg-coral/10 hover:border-coral/60 hover:bg-coral/15"
+            }`}
           >
             <span className="relative flex h-2.5 w-2.5 shrink-0">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-coral opacity-70 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-coral" />
+              <span
+                className={`absolute inline-flex h-full w-full rounded-full opacity-70 motion-safe:animate-ping ${christmas ? "bg-[#3E9A6E]" : "bg-coral"}`}
+              />
+              <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${christmas ? "bg-[#3E9A6E]" : "bg-coral"}`} />
             </span>
             <span className="text-[15px] font-bold text-cream">{next.name} is open now</span>
             <span className="font-[family-name:var(--font-plex-mono)] text-[12.5px] text-gold transition group-hover:translate-x-0.5 motion-reduce:transition-none">

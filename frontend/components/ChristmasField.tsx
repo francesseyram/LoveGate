@@ -197,27 +197,41 @@ function Bell({ ring }: { ring: number }) {
 }
 
 /**
- * The season's touch for a dark page (the homepage hero): a velvet ribbon tied
- * across it in a bow with two bells, and snow. Fills its container.
+ * Snow over a dark page, for the season (lib/season.ts). Covers its container;
+ * give it `fixed inset-0` to snow over a page as it scrolls.
  */
-export function ChristmasRibbon({ className = "" }: { className?: string }) {
+export function ChristmasSnow({ className = "" }: { className?: string }) {
   return (
-    <div aria-hidden className={`pointer-events-none overflow-hidden ${className}`}>
-      <Defs />
+    <div aria-hidden className={`pointer-events-none z-0 overflow-hidden ${className}`}>
       <Snow color="#FBF3E7" />
-      <div className="absolute inset-x-0 top-[calc(max(1rem,env(safe-area-inset-top))+62px)] h-3.5 bg-[linear-gradient(180deg,#7E1830,#C8922A_14%,#A3203A_24%,#C9324C_50%,#A3203A_76%,#C8922A_86%,#7E1830)] sm:top-[86px] sm:h-[18px]" />
-      <svg viewBox="-60 -30 120 130" className="absolute top-[calc(max(1rem,env(safe-area-inset-top))+38px)] right-[8%] w-20 sm:top-[60px] sm:w-24">
-        <Bow />
-        <g transform="translate(-17 36) scale(0.55)">
-          <Bell ring={1.6} />
-        </g>
-        <g transform="translate(17 36) scale(0.55)">
-          <Bell ring={1.9} />
-        </g>
-      </svg>
     </div>
   );
 }
+
+// Retired: the homepage hero now wears the white ChristmasField scene in
+// season, so this velvet band for a dark hero has no page. Kept for reference.
+// /**
+//  * The season's touch for a dark page (the homepage hero): a velvet ribbon tied
+//  * across it in a bow with two bells, and snow. Fills its container.
+//  */
+// export function ChristmasRibbon({ className = "" }: { className?: string }) {
+//   return (
+//     <div aria-hidden className={`pointer-events-none overflow-hidden ${className}`}>
+//       <Defs />
+//       <Snow color="#FBF3E7" />
+//       <div className="absolute inset-x-0 top-[calc(max(1rem,env(safe-area-inset-top))+62px)] h-3.5 bg-[linear-gradient(180deg,#7E1830,#C8922A_14%,#A3203A_24%,#C9324C_50%,#A3203A_76%,#C8922A_86%,#7E1830)] sm:top-[86px] sm:h-[18px]" />
+//       <svg viewBox="-60 -30 120 130" className="absolute top-[calc(max(1rem,env(safe-area-inset-top))+38px)] right-[8%] w-20 sm:top-[60px] sm:w-24">
+//         <Bow />
+//         <g transform="translate(-17 36) scale(0.55)">
+//           <Bell ring={1.6} />
+//         </g>
+//         <g transform="translate(17 36) scale(0.55)">
+//           <Bell ring={1.9} />
+//         </g>
+//       </svg>
+//     </div>
+//   );
+// }
 
 function Holly() {
   return (
@@ -235,16 +249,30 @@ function Holly() {
   );
 }
 
-export function ChristmasField({ className = "" }: { className?: string }) {
+/**
+ * `compact` for a page with content out to its edges (the homepage): no
+ * baubles, and the ribbons only on screens wide enough to keep them clear.
+ */
+export function ChristmasField({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   return (
     <div aria-hidden className={`pointer-events-none overflow-hidden ${className}`}>
       <Defs />
 
-      <Ribbon length={330} bowAt={62} sway={7} ring={1.7} className="left-[6%] h-[190px] sm:left-[7%] sm:h-[330px] lg:h-[400px]" />
-      <Ribbon length={380} bowAt={40} sway={7.5} ring={1.8} className="left-[94%] h-[215px] sm:left-[93%] sm:h-[370px] lg:h-[450px]" />
-      {BAUBLES.map((bauble) => (
-        <Bauble key={bauble.at} {...bauble} />
-      ))}
+      <Ribbon
+        length={330}
+        bowAt={62}
+        sway={7}
+        ring={1.7}
+        className={`left-[6%] h-[190px] sm:left-[7%] sm:h-[330px] lg:h-[400px] ${compact ? "max-lg:hidden" : ""}`}
+      />
+      <Ribbon
+        length={380}
+        bowAt={40}
+        sway={7.5}
+        ring={1.8}
+        className={`left-[94%] h-[215px] sm:left-[93%] sm:h-[370px] lg:h-[450px] ${compact ? "max-lg:hidden" : ""}`}
+      />
+      {!compact && BAUBLES.map((bauble) => <Bauble key={bauble.at} {...bauble} />)}
 
       {/* Drawn after the ribbons and baubles so their tops tuck under it. */}
       <svg

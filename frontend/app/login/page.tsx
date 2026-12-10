@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebaseClient";
+import { isChristmasSeason } from "@/lib/season";
+import { ChristmasSnow } from "@/components/ChristmasField";
 
 /**
  * Staff sign-in.
@@ -92,6 +94,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const christmas = isChristmasSeason();
   // Staff are handed long passwords and often type them on a phone, where a
   // masked field means retyping the whole thing after one wrong character.
   const [showPassword, setShowPassword] = useState(false);
@@ -123,8 +126,13 @@ export default function LoginPage() {
       <section className="relative isolate overflow-hidden bg-[#120807] px-5 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.5rem))] pb-10 sm:px-10 lg:flex lg:flex-col lg:justify-between lg:px-14 lg:py-14">
         <div
           aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgba(178,58,72,0.45)_0%,transparent_58%)]"
+          className={`absolute inset-0 ${
+            christmas
+              ? "bg-[radial-gradient(ellipse_at_20%_0%,rgba(43,115,82,0.5)_0%,transparent_58%)]"
+              : "bg-[radial-gradient(ellipse_at_20%_0%,rgba(178,58,72,0.45)_0%,transparent_58%)]"
+          }`}
         />
+        {christmas && <ChristmasSnow className="absolute inset-0" />}
         <div
           aria-hidden
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_85%_95%,rgba(217,164,65,0.18)_0%,transparent_55%)]"
@@ -135,7 +143,9 @@ export default function LoginPage() {
             href="/"
             className="-ml-1 inline-flex min-h-11 items-center gap-2.5 rounded-lg px-1 text-cream focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-coral text-cream">
+            <span
+              className={`flex h-9 w-9 items-center justify-center rounded-xl text-cream ${christmas ? "bg-[#1F5C42]" : "bg-coral"}`}
+            >
               <GateMark className="h-5 w-5" />
             </span>
             <span className="text-[20px] font-extrabold tracking-[-0.035em]">LoveGate</span>
@@ -255,7 +265,11 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-7 h-13 w-full rounded-full bg-coral text-[16px] font-bold text-white shadow-[0_14px_30px_-12px_rgba(178,58,72,0.8)] transition hover:bg-coral-dark focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-coral active:translate-y-px disabled:opacity-55"
+              className={`mt-7 h-13 w-full rounded-full text-[16px] font-bold text-white transition focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-coral active:translate-y-px disabled:opacity-55 ${
+                christmas
+                  ? "bg-[#1F5C42] shadow-[0_14px_30px_-12px_rgba(31,92,66,0.75)] hover:bg-[#173F2E]"
+                  : "bg-coral shadow-[0_14px_30px_-12px_rgba(178,58,72,0.8)] hover:bg-coral-dark"
+              }`}
             >
               {loading ? "Signing in…" : "Sign in"}
             </button>
