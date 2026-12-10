@@ -17,6 +17,9 @@ const oswald = Oswald({
   subsets: ["latin"],
 });
 
+/** The details section's ground on a light page; the ticket's notches are punched in it. */
+const LIGHT_GROUND = "#F7F1E6";
+
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six"];
 
 /**
@@ -26,13 +29,17 @@ const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six"];
  * gets ~88% of the viewport. A long name (four words or more) wraps normally
  * at a smaller size instead of becoming a tower.
  */
-function titleStyle(name: string): { words: string[]; stacked: boolean; style: CSSProperties } {
+function titleStyle(
+  name: string,
+  em = 0.5,
+  maxPx = 220
+): { words: string[]; stacked: boolean; style: CSSProperties } {
   const words = name.trim().split(/\s+/);
   const stacked = words.length <= 3;
   const longest = Math.max(...words.map((word) => word.length));
   const size = stacked
-    ? `clamp(56px, calc(88vw / ${(longest * 0.5).toFixed(2)}), 220px)`
-    : "clamp(48px, 11vw, 120px)";
+    ? `clamp(40px, calc(88vw / ${(longest * em).toFixed(2)}), ${maxPx}px)`
+    : `clamp(40px, 11vw, ${Math.min(maxPx, 120)}px)`;
   return { words, stacked, style: { fontSize: size } };
 }
 
@@ -98,24 +105,43 @@ export default function EventTemplate({
   const multi = sessions.length > 1;
   const chapter = chapterOf(event);
   const theme = themeFor(event.theme);
-  const title = titleStyle(event.name);
+  const title = titleStyle(event.name, theme.title?.em, theme.title?.maxPx);
   const [first, ...rest] = sessions;
+  // A light preset turns the whole page over: dark ink on warm white.
+  const light = Boolean(theme.light);
+  const ink = light ? "text-[#1C1814]" : "text-[#FBF3E7]";
+  const eyebrow = light ? "text-[#1F5C42]" : "text-gold";
 
   return (
     <div
-      className={`${anton.variable} ${oswald.variable} min-h-[100svh] bg-[#0D0505] font-sans`}
+      className={`${anton.variable} ${oswald.variable} ${theme.fonts ?? ""} min-h-[100svh] font-sans ${
+        light ? "bg-[#FFFDF9]" : "bg-[#0D0505]"
+      }`}
       style={accentStyle(event)}
     >
       <section className="relative flex min-h-[100svh] flex-col items-center overflow-hidden">
         {theme.heroBackground}
 
-        <div className="relative z-10 flex min-h-[100svh] w-full flex-col items-center justify-center gap-8 px-5 pt-[max(5rem,calc(env(safe-area-inset-top)+4.5rem))] pb-12 text-center sm:gap-10 sm:pt-32 sm:pb-16">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={chapter.logo} alt={chapter.logoAlt} className="block w-24 sm:w-32" />
+        <div
+          className={`relative z-10 flex min-h-[100svh] w-full flex-col items-center gap-8 px-5 pb-12 text-center sm:gap-10 sm:pb-16 ${
+            theme.hangLogo
+              ? // The logo hangs from the garland, whose middle sits 30px down.
+                "justify-start pt-[30px]"
+              : "justify-center pt-[max(5rem,calc(env(safe-area-inset-top)+4.5rem))] sm:pt-32"
+          }`}
+        >
+          {theme.hangLogo ? (
+            theme.hangLogo(chapter)
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={chapter.logo} alt={chapter.logoAlt} className="block w-24 sm:w-32" />
+          )}
 
           <div>
             <h1
-              className="font-[family-name:var(--font-anton)] leading-[0.84] tracking-[-0.03em] text-balance text-[#FBF3E7] uppercase"
+              className={`text-balance ${ink} ${
+                theme.title?.className ?? "font-[family-name:var(--font-anton)] leading-[0.84] tracking-[-0.03em] uppercase"
+              }`}
               style={title.style}
             >
               {title.stacked
@@ -127,18 +153,29 @@ export default function EventTemplate({
                 : event.name}
             </h1>
             {event.tagline && (
-              <p className="mt-3 font-[family-name:var(--font-oswald)] text-[clamp(15px,3vw,21px)] font-semibold tracking-[0.14em] text-[#FBF3E7]/85 uppercase">
+              <p
+                className={`mt-3 font-[family-name:var(--font-oswald)] text-[clamp(15px,3vw,21px)] font-semibold tracking-[0.14em] uppercase ${
+                  light ? "text-[#1C1814]/75" : "text-[#FBF3E7]/85"
+                }`}
+              >
                 {event.tagline}
               </p>
             )}
           </div>
 
-          <div className="flex flex-col items-center gap-2 font-[family-name:var(--font-oswald)] text-[clamp(15px,3.4vw,21px)] font-semibold tracking-[0.14em] text-[#FBF3E7] uppercase sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-4">
+          {theme.heroLine}
+
+          <div
+            className={`flex flex-col items-center gap-2 font-[family-name:var(--font-oswald)] text-[clamp(15px,3.4vw,21px)] font-semibold tracking-[0.14em] uppercase sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-4 ${ink}`}
+          >
             <span>
               {shortWeekdayOf(first.startsAt)} {dayOf(first.startsAt)} · {timeOf(first.startsAt)}
             </span>
             {rest.map((session) => (
-              <span key={`${session.name}-${session.startsAt}`} className="flex items-center gap-4 text-[#F0BE6A]">
+              <span
+                key={`${session.name}-${session.startsAt}`}
+                className={`flex items-center gap-4 ${light ? "text-[#A3203A]" : "text-[#F0BE6A]"}`}
+              >
                 <span aria-hidden>+</span>
                 <span>
                   {session.name}, {shortWeekdayOf(session.startsAt)} {dayOf(session.startsAt)}
@@ -149,32 +186,40 @@ export default function EventTemplate({
 
           <a
             href="#register"
-            className="inline-flex min-h-12 items-center rounded-full bg-[#FBF3E7] px-7 text-[15px] font-bold text-[#56081A] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold"
+            className={`inline-flex min-h-12 items-center rounded-full px-7 text-[15px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold ${
+              light
+                ? "bg-[#A3203A] text-[#FFFDF9] shadow-[0_16px_34px_-14px_rgba(163,32,58,0.7)] hover:bg-[#7E1830]"
+                : "bg-[#FBF3E7] text-[#56081A] hover:bg-white"
+            }`}
           >
             Register
           </a>
         </div>
       </section>
 
-      <section className="px-5 pt-16 pb-14 sm:pt-20 sm:pb-16" style={{ background: TICKET_GROUND }}>
+      <section className="px-5 pt-16 pb-14 sm:pt-20 sm:pb-16" style={{ background: light ? LIGHT_GROUND : TICKET_GROUND }}>
         <div className="mx-auto max-w-[860px]">
-          <div className="mb-3 text-sm font-bold tracking-[0.12em] text-gold uppercase">
+          <div className={`mb-3 text-sm font-bold tracking-[0.12em] uppercase ${eyebrow}`}>
             {multi
               ? `${NUMBER_WORDS[sessions.length] ?? sessions.length} gatherings, one ticket`
               : "The details"}
           </div>
-          <h2 className="mb-4 font-[family-name:var(--font-oswald)] text-[clamp(27px,7vw,38px)] leading-tight font-semibold text-[#FBF3E7]">
+          <h2 className={`mb-4 font-[family-name:var(--font-oswald)] text-[clamp(27px,7vw,38px)] leading-tight font-semibold ${ink}`}>
             {multi
               ? `Register once. Your QR gets you into ${sessions.length === 2 ? "both" : `all ${sessions.length}`}.`
               : "What to expect"}
           </h2>
           {event.description && (
-            <p className="mb-10 max-w-[62ch] text-[16.5px] leading-[1.7] whitespace-pre-line text-[#FBF3E7]/70 sm:text-lg">
+            <p
+              className={`mb-10 max-w-[62ch] text-[16.5px] leading-[1.7] whitespace-pre-line sm:text-lg ${
+                light ? "text-[#1C1814]/75" : "text-[#FBF3E7]/70"
+              }`}
+            >
               {event.description}
             </p>
           )}
 
-          <SessionTicket sessions={sessions} />
+          <SessionTicket sessions={sessions} ground={light ? LIGHT_GROUND : TICKET_GROUND} wrapped={light} />
 
           {/* "Getting there" is switched off until the venue's Google Maps pin
               is confirmed; the venue is shown on the form instead. Restore
@@ -185,7 +230,9 @@ export default function EventTemplate({
 
       <section
         id="register"
-        className="scroll-mt-6 bg-[linear-gradient(180deg,#120605,#0D0505)] px-5 pt-6 pb-20 sm:pb-24"
+        className={`scroll-mt-6 px-5 pt-6 pb-20 sm:pb-24 ${
+          light ? "bg-[linear-gradient(180deg,#F7F1E6,#FFFDF9)]" : "bg-[linear-gradient(180deg,#120605,#0D0505)]"
+        }`}
       >
         <div className="mx-auto flex max-w-[760px] justify-center">
           <RegistrationForm
@@ -197,15 +244,17 @@ export default function EventTemplate({
             sessions={sessions}
             companion={companion ?? undefined}
             schoolDefault={event.schoolDefault}
-            theme="revive"
+            theme={light ? "neutral" : "revive"}
           />
         </div>
       </section>
 
-      <footer className="border-t border-[#FBF3E7]/10 px-5 pt-8 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] text-center">
+      <footer className={`border-t px-5 ${light ? "border-[#1C1814]/10" : "border-[#FBF3E7]/10"} pt-8 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] text-center`}>
         <Link
           href="/"
-          className="inline-block min-h-11 rounded px-4 py-3 text-[13.5px] text-[#FBF3E7]/50 transition hover:text-[#f0be6a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          className={`inline-block min-h-11 rounded px-4 py-3 text-[13.5px] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+            light ? "text-[#1C1814]/60 hover:text-[#A3203A]" : "text-[#FBF3E7]/50 hover:text-[#f0be6a]"
+          }`}
         >
           ← Back to LoveGate
         </Link>

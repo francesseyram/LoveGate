@@ -97,3 +97,88 @@ html {
     opacity: 0.85;
   }
 }
+
+/* Christmas hero (components/ChristmasField.tsx). Pendulums swing from their
+   top edge; everything is transform/opacity so it runs on the compositor.
+   With reduced motion nothing moves, and the snow isn't drawn at all. */
+.xmas-sway {
+  transform-origin: 50% 0;
+}
+.xmas-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.xmas-fall {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xmas-sway {
+    animation: xmas-sway 7s ease-in-out infinite;
+  }
+  .xmas-ring {
+    animation: xmas-ring 1.7s ease-in-out infinite;
+  }
+  .xmas-twinkle {
+    animation: xmas-twinkle 2s ease-in-out infinite;
+  }
+  .xmas-fall {
+    display: block;
+    animation: xmas-fall 14s linear infinite;
+  }
+  .xmas-draw {
+    stroke-dasharray: 1;
+    animation: xmas-draw 2.4s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+@keyframes xmas-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes xmas-ring {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes xmas-twinkle {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes xmas-fall {
+  from {
+    transform: translate3d(0, -30px, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--drift, 0px), calc(100svh + 60px), 0) rotate(180deg);
+  }
+}
+@keyframes xmas-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The changing word in ThanksLine: replays on each change via its key. */
+@media (prefers-reduced-motion: no-preference) {
+  .thanks-word {
+    animation: thanks-word 450ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+@keyframes thanks-word {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
