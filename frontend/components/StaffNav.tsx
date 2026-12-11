@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebaseClient";
 import { splitByWindow } from "@/lib/eventWindow";
+import { isChristmasSeason } from "@/lib/season";
 import type { EventSummary } from "@/lib/types";
 
 /**
@@ -78,7 +79,11 @@ export function StaffNav({
           title="Back to the public site"
           className="-ml-1 flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-1 text-cream transition hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-coral text-cream">
+          <span
+            className={`flex h-7 w-7 items-center justify-center rounded-lg text-cream ${
+              isChristmasSeason() ? "bg-[#1F5C42]" : "bg-coral"
+            }`}
+          >
             <GateMark className="h-4 w-4" />
           </span>
           <span className="text-[15px] font-extrabold tracking-[-0.03em]">LoveGate</span>
@@ -144,6 +149,12 @@ export function StaffNav({
           </button>
         </div>
       </div>
+      {isChristmasSeason() && (
+        <div
+          aria-hidden
+          className="absolute inset-x-0 -bottom-px h-[3px] bg-[linear-gradient(180deg,#C9324C,#7E1830)]"
+        />
+      )}
     </header>
   );
 }

@@ -25,6 +25,8 @@ export function StaffBackdrop({ event }: { event?: Pick<EventSummary, "theme"> |
       className="pointer-events-none absolute inset-x-0 top-0 h-[min(520px,70svh)] overflow-hidden"
     >
       {event && theme.heroBackground}
+      {/* A light hero would put the staff pages' cream titles on white: dim it to a glimpse. */}
+      {event && theme.light && <div className="absolute inset-0" style={{ background: `${STAFF_GROUND}C7` }} />}
       <div
         className="absolute inset-0"
         style={{

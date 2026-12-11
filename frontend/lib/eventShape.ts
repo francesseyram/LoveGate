@@ -37,6 +37,8 @@ export interface ChapterInfo {
   name: string;
   /** White-on-transparent mark, drawn over dark heroes. */
   logo: string;
+  /** The same mark in black, for light pages (the `christmas` theme). */
+  logoOnLight: string;
   logoAlt: string;
 }
 
@@ -44,11 +46,13 @@ export const CHAPTERS: Record<Chapter, ChapterInfo> = {
   global: {
     name: "Love Inc Global",
     logo: "/assets/love-inc-globe-white.png",
+    logoOnLight: "/assets/love-inc-globe-black.png",
     logoAlt: "Love Inc Global · Est. 2022",
   },
   knust: {
     name: "Love Inc KNUST",
     logo: "/assets/love-inc-knust-white.png",
+    logoOnLight: "/assets/love-inc-knust-black.png",
     logoAlt: "Love Inc KNUST · Est. 2025",
   },
 };

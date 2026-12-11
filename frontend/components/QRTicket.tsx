@@ -1,4 +1,23 @@
 import type { EventSession, Registration } from "@/lib/types";
+import { isChristmasSeason } from "@/lib/season";
+import { Bow } from "./ChristmasField";
+
+/** Same stops as ChristmasField's `xmas-velvet`, as CSS for a plain div. */
+const VELVET =
+  "linear-gradient(90deg,#7E1830,#C8922A 12%,#A3203A 20%,#C9324C 50%,#A3203A 80%,#C8922A 88%,#7E1830)";
+const BULBS = ["#E2AE45", "#C9324C", "#2B7352", "#F3E3B5"];
+
+/** The tear line as a strand of fairy lights. Still, not twinkling: it's on the ticket. */
+function LightsStrand() {
+  return (
+    <svg viewBox="0 0 300 16" preserveAspectRatio="none" className="block h-4 w-full" aria-hidden>
+      <path d="M0 4 Q 12.5 10 25 4 T 50 4 T 75 4 T 100 4 T 125 4 T 150 4 T 175 4 T 200 4 T 225 4 T 250 4 T 275 4 T 300 4" fill="none" stroke="#1F5C42" strokeOpacity="0.45" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <ellipse key={i} cx={12.5 + i * 25} cy="10.5" rx="2.6" ry="3.6" fill={BULBS[i % BULBS.length]} />
+      ))}
+    </svg>
+  );
+}
 
 function formatEventDate(iso?: string): string | undefined {
   if (!iso) return undefined;
@@ -80,9 +99,24 @@ export function QRTicket({
   const eventTime = formatEventTime(eventStartsAt);
   const isRevive = theme === "revive";
   const notchBg = isRevive ? "bg-[#170807]" : "bg-white";
+  // Rendered only after registering, so reading the clock here can't mismatch hydration.
+  const festive = isChristmasSeason();
 
   return (
     <div className="w-full max-w-[420px] overflow-hidden rounded-2xl border border-charcoal/10 bg-cream text-charcoal shadow-[0_25px_50px_-20px_rgba(0,0,0,0.5)]">
+      {festive ? (
+        // Wrapped like a present: pine paper, a velvet ribbon and a bow, a dusting of snow.
+        <div
+          className="relative bg-[radial-gradient(circle,rgba(255,255,255,0.22)_1px,transparent_1.6px),radial-gradient(circle,rgba(255,255,255,0.14)_1px,transparent_1.6px),linear-gradient(160deg,#1F5C42,#123526)] bg-[length:26px_26px,19px_19px,auto] bg-[position:0_0,9px_11px,0_0] py-4 pr-20 pl-5 text-cream sm:pl-6"
+        >
+          <span aria-hidden className="absolute inset-y-0 right-8 w-4" style={{ background: VELVET }} />
+          <svg aria-hidden viewBox="-52 -26 104 66" className="absolute top-1/2 right-10 w-16 translate-x-1/2 -translate-y-[40%]">
+            <Bow />
+          </svg>
+          <div className="text-[11px] font-bold tracking-[0.16em] text-[#E2AE45] uppercase">E-Ticket</div>
+          <div className="mt-0.5 truncate text-xl font-bold">{eventName}</div>
+        </div>
+      ) : (
       <div
         className={
           isRevive
@@ -93,6 +127,7 @@ export function QRTicket({
         <div className="text-[11px] font-bold tracking-[0.16em] uppercase opacity-80">E-Ticket</div>
         <div className="mt-0.5 truncate text-xl font-bold">{eventName}</div>
       </div>
+      )}
 
       <div className="px-5 pt-5 pb-6 sm:px-6">
         <div className="text-[11px] font-semibold tracking-[0.12em] text-charcoal/45 uppercase">
@@ -168,7 +203,13 @@ export function QRTicket({
       </div>
 
       <div className="relative px-5 sm:px-6">
-        <div className="h-0 border-t-2 border-dashed border-charcoal/20" />
+        {festive ? (
+          <div className="-translate-y-1">
+            <LightsStrand />
+          </div>
+        ) : (
+          <div className="h-0 border-t-2 border-dashed border-charcoal/20" />
+        )}
         <span
           className={`absolute top-0 -left-2.5 h-5 w-5 -translate-y-1/2 rounded-full ${notchBg}`}
         />
@@ -185,7 +226,9 @@ export function QRTicket({
         <img
           src={qrImage}
           alt={`QR ticket ${ticketRef}`}
-          className="aspect-square w-full max-w-[248px] rounded-xl border border-charcoal/10 bg-white p-3"
+          className={`aspect-square w-full max-w-[248px] rounded-xl border bg-white p-3 ${
+            festive ? "border-[#E2AE45]/60 ring-4 ring-[#E2AE45]/15" : "border-charcoal/10"
+          }`}
         />
         <div className="mt-4 text-[17px] font-bold tracking-[0.18em] text-charcoal tabular-nums">
           {ticketRef}
@@ -197,6 +240,9 @@ export function QRTicket({
         <p className="mt-5 w-full border-t border-charcoal/10 pt-4 text-center text-[12.5px] leading-relaxed text-charcoal/45">
           Turn your screen brightness up before you reach the door.
         </p>
+        {festive && (
+          <p className="mt-2 text-center text-[12.5px] font-semibold text-[#1F5C42]">Merry Christmas from Love Inc.</p>
+        )}
       </div>
     </div>
   );

@@ -8,6 +8,26 @@ import { QRTicket } from "./QRTicket";
 
 const LEVEL_OPTIONS = ["100", "200", "300", "400", "Graduate", "Alumni", "Other"];
 
+/** The School dropdown. "Other" opens a text box; the server takes any string. */
+const SCHOOL_OPTIONS = [
+  "KNUST",
+  "University of Ghana",
+  "University of Cape Coast",
+  "University of Education, Winneba",
+  "UPSA",
+  "GIMPA",
+  "Ashesi University",
+  "University for Development Studies",
+  "UMaT",
+  "UENR",
+  "Kumasi Technical University",
+  "Accra Technical University",
+  "Central University",
+  "Valley View University",
+  "Not in school",
+];
+const OTHER_SCHOOL = "Other";
+
 function formatEventDate(iso?: string): string | undefined {
   if (!iso) return undefined;
   return new Date(iso).toLocaleDateString("en-US", {
@@ -216,7 +236,12 @@ export function RegistrationForm({
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [school, setSchool] = useState(schoolDefault);
+  // A schoolDefault that isn't in the list still pre-fills, via "Other".
+  const defaultChoice = !schoolDefault ? "" : SCHOOL_OPTIONS.includes(schoolDefault) ? schoolDefault : OTHER_SCHOOL;
+  const defaultOther = defaultChoice === OTHER_SCHOOL ? schoolDefault : "";
+  const [schoolChoice, setSchoolChoice] = useState(defaultChoice);
+  const [schoolOther, setSchoolOther] = useState(defaultOther);
+  const school = schoolChoice === OTHER_SCHOOL ? schoolOther : schoolChoice;
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [invitedBy, setInvitedBy] = useState("");
@@ -290,7 +315,8 @@ export function RegistrationForm({
   function reset() {
     setName("");
     setEmail("");
-    setSchool(schoolDefault);
+    setSchoolChoice(defaultChoice);
+    setSchoolOther(defaultOther);
     setPhone("");
     setWhatsapp("");
     setInvitedBy("");
@@ -469,20 +495,42 @@ export function RegistrationForm({
             </Field>
 
             <Field id="reg-school" label="School" labelClass={labelClass} errorTextClass={errorTextClass} error={fieldErrors.school}>
-              <input
+              <select
                 id="reg-school"
-                placeholder="University of Ghana"
                 required
-                autoComplete="organization"
-                autoCapitalize="words"
-                enterKeyHint="next"
-                value={school}
+                value={schoolChoice}
                 onChange={(e) => {
-                  setSchool(e.target.value);
+                  setSchoolChoice(e.target.value);
                   clearError("school");
                 }}
                 {...errorProps("school")}
-              />
+              >
+                <option value="" disabled>
+                  Select your school
+                </option>
+                {[...SCHOOL_OPTIONS, OTHER_SCHOOL].map((option) => (
+                  <option key={option} value={option} className={isRevive ? "bg-[#22090a]" : undefined}>
+                    {option === OTHER_SCHOOL ? "Other (type it in)" : option}
+                  </option>
+                ))}
+              </select>
+              {schoolChoice === OTHER_SCHOOL && (
+                <input
+                  aria-label="Your school"
+                  placeholder="Your school's name"
+                  required
+                  autoFocus
+                  autoComplete="organization"
+                  autoCapitalize="words"
+                  enterKeyHint="next"
+                  value={schoolOther}
+                  onChange={(e) => {
+                    setSchoolOther(e.target.value);
+                    clearError("school");
+                  }}
+                  className={`mt-2 ${inputClass}`}
+                />
+              )}
             </Field>
 
             <Field id="reg-phone" label="Phone number" labelClass={labelClass} errorTextClass={errorTextClass} error={fieldErrors.phone}>

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Anton, Oswald } from "next/font/google";
 import { FireBackground } from "@/components/FireBackground";
+import { isChristmasSeason } from "@/lib/season";
+import { ChristmasSnow } from "@/components/ChristmasField";
 import {
   getPublishedEvents,
   searchSelfCheckin,
@@ -108,13 +110,17 @@ export default function SelfCheckinPage() {
     }
   }
 
+  const christmas = isChristmasSeason();
   const typedEnough = query.trim().replace(/[^a-zA-Z0-9]/g, "").length >= MIN_QUERY;
 
   return (
     <main
-      className={`${anton.variable} ${oswald.variable} relative min-h-[100svh] overflow-hidden bg-[radial-gradient(circle_at_50%_0%,#4a1216_0%,#22090a_38%,#130807_65%,#0D0705_100%)] font-sans text-cream`}
+      className={`${anton.variable} ${oswald.variable} relative min-h-[100svh] overflow-hidden font-sans text-cream ${
+        christmas ? "bg-[radial-gradient(circle_at_50%_0%,#1F4A36_0%,#0F2A1F_38%,#0A1A13_65%,#07110C_100%)]" : "bg-[radial-gradient(circle_at_50%_0%,#4a1216_0%,#22090a_38%,#130807_65%,#0D0705_100%)]"
+      }`}
     >
-      <FireBackground />
+      {/* At Christmas, snow in place of embers: a winter night, not a fire. */}
+      {christmas ? <ChristmasSnow className="absolute inset-0" /> : <FireBackground />}
 
       <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-lg flex-col px-5 pt-10 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))]">
         {done ? (
