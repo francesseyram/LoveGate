@@ -217,6 +217,54 @@ const DARK = "#120807";
 const CANVAS = "#FAF7F2";
 
 /**
+ * Per-event palette. A `christmas` theme dresses the mail the way the site is
+ * dressed: pine where the house look has near-black and coral, gold accents, a
+ * velvet ribbon and a string of lights. Built from colour and text only, no
+ * images or SVG, so it survives clients that block images or strip SVG.
+ */
+interface Look {
+  festive: boolean;
+  /** Header band and ticket panel. */
+  band: string;
+  ticket: string;
+  /** Eyebrow, buttons, links. */
+  accent: string;
+  /** "Gate" in the wordmark. */
+  mark: string;
+}
+
+const HOUSE: Look = { festive: false, band: DARK, ticket: DARK, accent: CORAL, mark: CORAL };
+const PINE = "#1F5C42";
+const CHRISTMAS: Look = { festive: true, band: PINE, ticket: "#123526", accent: PINE, mark: "#E2AE45" };
+
+function lookOf(event: EventDoc): Look {
+  return event.theme === "christmas" ? CHRISTMAS : HOUSE;
+}
+
+const LIGHT_COLOURS = ["#E2AE45", "#C9324C", "#2B7352", "#F3E3B5"];
+
+/** A strand of fairy lights in text: bullets survive every client, images and SVG don't. */
+function lightsStrand(count: number): string {
+  return Array.from(
+    { length: count },
+    (_, i) => `<span style="color:${LIGHT_COLOURS[i % LIGHT_COLOURS.length]};">&#9679;</span>`
+  ).join("&nbsp;&nbsp;&nbsp;");
+}
+
+/** The velvet ribbon under the header, gold-edged, with lights hanging from it. */
+function ribbonRows(): string {
+  return `
+            <tr>
+              <td style="height:8px;line-height:8px;font-size:0;background:#B3243F;border-top:2px solid #C8922A;border-bottom:2px solid #C8922A;">&nbsp;</td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:8px 12px 0 12px;font-size:11px;line-height:11px;">
+                ${lightsStrand(14)}
+              </td>
+            </tr>`;
+}
+
+/**
  * The one block of rules in this email that does not live on the element.
  *
  * Inline styles are the baseline every client understands, but they cannot be
@@ -273,6 +321,7 @@ function shell(params: {
 }): string {
   const { event, preheader, eyebrow, eyebrowColor, heading, body, footerNote } = params;
   const chapter = CHAPTERS[chapterOf(event.chapter)];
+  const look = lookOf(event);
   return `<!doctype html>
 <html>
   <head>
@@ -296,11 +345,11 @@ function shell(params: {
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" class="shell" style="width:600px;max-width:100%;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E9E2D7;">
 
             <tr>
-              <td class="gutter" style="background:${DARK};${gutter("20px")}">
+              <td class="gutter" style="background:${look.band};${gutter("20px")}">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                   <tr>
                     <td style="font-size:19px;font-weight:800;letter-spacing:-0.4px;color:${CREAM};">
-                      Love<span style="color:${CORAL};">Gate</span>
+                      Love<span style="color:${look.mark};">Gate</span>
                     </td>
                     <td align="right" class="meta" style="font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:rgba(251,243,231,0.5);">
                       ${escapeHtml(chapter.name)}
@@ -309,10 +358,11 @@ function shell(params: {
                 </table>
               </td>
             </tr>
+${look.festive ? ribbonRows() : ""}
 
             <tr>
               <td class="gutter" style="${gutter("30px")}padding-bottom:0;">
-                <div style="font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${eyebrowColor};">
+                <div style="font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${look.festive ? look.accent : eyebrowColor};">
                   ${escapeHtml(eyebrow)}
                 </div>
                 <h1 class="h1" style="margin:10px 0 0 0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-1px;color:${INK};">
@@ -327,7 +377,12 @@ function shell(params: {
               <td class="gutter" style="${gutter("8px")}padding-top:22px;padding-bottom:28px;">
                 <p style="margin:0;font-size:13px;line-height:1.65;color:rgba(25,21,18,0.45);">
                   ${footerNote}
-                </p>
+                </p>${
+                  look.festive
+                    ? `
+                <p style="margin:14px 0 0 0;font-size:15px;font-weight:700;color:${PINE};">Merry Christmas from all of us at Love Inc.</p>`
+                    : ""
+                }
               </td>
             </tr>
 
@@ -364,14 +419,14 @@ const LABEL_STYLE =
   "font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:rgba(25,21,18,0.4);";
 const VALUE_STYLE = `margin-top:5px;font-size:16px;font-weight:600;line-height:1.4;color:${INK};`;
 
-function mapLink(url: string | undefined): string {
+function mapLink(url: string | undefined, look: Look): string {
   return url
-    ? `<a href="${escapeHtml(url)}" class="maplink" style="display:inline-block;padding:8px 0;font-size:14.5px;font-weight:600;color:${CORAL};text-decoration:underline;">Open in Maps &rarr;</a>`
+    ? `<a href="${escapeHtml(url)}" class="maplink" style="display:inline-block;padding:8px 0;font-size:14.5px;font-weight:600;color:${look.accent};text-decoration:underline;">Open in Maps &rarr;</a>`
     : "";
 }
 
 /** When/Where rows for a single-session event — the original layout. */
-function singleSessionRows(session: SessionDoc): string {
+function singleSessionRows(session: SessionDoc, look: Look): string {
   const startsAt = session.startsAt.toDate();
   const venue = session.location
     ? `
@@ -379,7 +434,7 @@ function singleSessionRows(session: SessionDoc): string {
                     <td style="padding:16px 18px 0 18px;">
                       <div style="${LABEL_STYLE}">Where</div>
                       <div style="${VALUE_STYLE}">${escapeHtml(session.location)}</div>
-                      ${mapLink(session.locationUrl)}
+                      ${mapLink(session.locationUrl, look)}
                     </td>
                   </tr>`
     : "";
@@ -398,7 +453,7 @@ function singleSessionRows(session: SessionDoc): string {
  * with its own name and separated by a rule — so "Fire Night" and "Sunday
  * Service" read as two stops on the same ticket rather than one muddled venue.
  */
-function multiSessionRows(sessions: SessionDoc[]): string {
+function multiSessionRows(sessions: SessionDoc[], look: Look): string {
   return sessions
     .map((session, index) => {
       const startsAt = session.startsAt.toDate();
@@ -412,7 +467,7 @@ function multiSessionRows(sessions: SessionDoc[]): string {
                           ? `<div style="margin-top:2px;font-size:15px;line-height:1.45;color:rgba(25,21,18,0.6);">${escapeHtml(session.location)}</div>`
                           : ""
                       }
-                      ${mapLink(session.locationUrl)}
+                      ${mapLink(session.locationUrl, look)}
                     </td>
                   </tr>`;
     })
@@ -422,7 +477,8 @@ function multiSessionRows(sessions: SessionDoc[]): string {
 /** When and where, for every session the ticket covers. */
 function detailsBlock(event: EventDoc): string {
   const sessions = eventSessions(event);
-  const rows = sessions.length === 1 ? singleSessionRows(sessions[0]) : multiSessionRows(sessions);
+  const look = lookOf(event);
+  const rows = sessions.length === 1 ? singleSessionRows(sessions[0], look) : multiSessionRows(sessions, look);
 
   // Padding sits on the inner cells, not on the <table>: Outlook ignores
   // padding on a table element and the panel collapses onto its own text.
@@ -444,20 +500,25 @@ function detailsBlock(event: EventDoc): string {
  * is the way a scan actually fails — so the ticket says so, at the moment
  * someone is looking straight at it.
  */
-function ticketBlock(params: { ticketRef?: string; caption: string }): string {
-  const { ticketRef, caption } = params;
+function ticketBlock(params: { ticketRef?: string; caption: string; look: Look }): string {
+  const { ticketRef, caption, look } = params;
   return `
             <tr>
               <td class="gutter" style="${gutter("20px")}padding-bottom:0;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-                       style="background:${DARK};border-radius:12px;">
+                       style="background:${look.ticket};border-radius:12px;">
                   <tr>
-                    <td align="center" class="qrpad" style="padding:26px 20px;">
+                    <td align="center" class="qrpad" style="padding:26px 20px;">${
+                      look.festive
+                        ? `
+                      <div style="margin-bottom:14px;font-size:10px;line-height:10px;">${lightsStrand(9)}</div>`
+                        : ""
+                    }
                       <div style="font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${GOLD};">
                         Admit one
                       </div>
                       <img src="cid:ticket-qr" alt="Your ticket QR code" width="200" height="200" class="qr"
-                           style="display:block;margin:14px auto 0 auto;width:200px;height:200px;background:#ffffff;padding:14px;border-radius:10px;" />
+                           style="display:block;margin:14px auto 0 auto;width:200px;height:200px;background:#ffffff;padding:14px;border-radius:10px;${look.festive ? "border:3px solid #E2AE45;" : ""}" />
                       ${
                         ticketRef
                           ? `<div style="margin-top:16px;font-size:16px;font-weight:700;letter-spacing:2.5px;color:${CREAM};">${escapeHtml(ticketRef)}</div>`
@@ -474,12 +535,12 @@ function ticketBlock(params: { ticketRef?: string; caption: string }): string {
             </tr>`;
 }
 
-function ctaBlock(url: string, label: string): string {
+function ctaBlock(url: string, label: string, look: Look = HOUSE): string {
   return `
             <tr>
               <td align="center" class="gutter" style="${gutter("20px")}padding-bottom:0;">
                 <a href="${escapeHtml(url)}" class="cta"
-                   style="display:inline-block;background:${CORAL};color:#ffffff;font-size:15.5px;font-weight:700;text-decoration:none;padding:15px 26px;border-radius:999px;text-align:center;">
+                   style="display:inline-block;background:${look.accent};color:#ffffff;font-size:15.5px;font-weight:700;text-decoration:none;padding:15px 26px;border-radius:999px;text-align:center;">
                   ${escapeHtml(label)}
                 </a>
               </td>
@@ -495,7 +556,7 @@ function eventUrl(event: EventDoc): string | null {
 
 function ticketLinkBlock(event: EventDoc): string {
   const url = eventUrl(event);
-  return url ? ctaBlock(url, "View the event page") : "";
+  return url ? ctaBlock(url, "View the event page", lookOf(event)) : "";
 }
 
 /* -------------------------------------------------------------------------
@@ -511,7 +572,7 @@ function ticketLinkBlock(event: EventDoc): string {
  * or shrink below a thumb. The arrow is decoration on its own cell — making it
  * a second link to the same place would read the destination out twice.
  */
-function socialsBlock(): string {
+function socialsBlock(look: Look): string {
   const rows = SOCIAL_LINKS.map(
     (social, index) => `
                   <tr>
@@ -527,7 +588,7 @@ function socialsBlock(): string {
                               ${escapeHtml(social.handle)}
                             </div>
                           </td>
-                          <td align="right" width="24" style="font-size:15px;font-weight:700;color:${CORAL};">&rarr;</td>
+                          <td align="right" width="24" style="font-size:15px;font-weight:700;color:${look.accent};">&rarr;</td>
                         </tr>
                       </table>
                     </td>
@@ -635,7 +696,7 @@ export async function sendConfirmationEmail(params: {
         paragraph(
           `Hi ${escapeHtml(firstName)}, you're on the list. Show the code below at the door. That's the whole check-in.${coversAll(event)}`
         ),
-        ticketBlock({ ticketRef, caption: "Show this at the entrance" }),
+        ticketBlock({ ticketRef, caption: "Show this at the entrance", look: lookOf(event) }),
         detailsBlock(event),
         ticketLinkBlock(event),
       ].join(""),
@@ -732,7 +793,7 @@ export async function sendReminderEmail(params: {
         paragraph(
           `Hi ${escapeHtml(firstName)}, have this ready at the door and you'll be straight in.`
         ),
-        ticketBlock({ ticketRef, caption: "Have this open when you arrive" }),
+        ticketBlock({ ticketRef, caption: "Have this open when you arrive", look: lookOf(event) }),
         flyerStrip,
         ticketLinkBlock(event),
       ].join(""),
@@ -806,8 +867,8 @@ export async function sendThankYouEmail(params: {
           `Hi ${escapeHtml(firstName)}, that's ${escapeHtml(event.name)} done. Thank you for being part of it.`
         ),
         paragraph(`A gathering ends, the family doesn't. Here's where we are in the meantime.`),
-        socialsBlock(),
-        url ? ctaBlock(url, "Look back at the event") : "",
+        socialsBlock(lookOf(event)),
+        url ? ctaBlock(url, "Look back at the event", lookOf(event)) : "",
       ].join(""),
       footerNote:
         "No ticket this time, just a thank you. The next gathering is announced on LoveGate first.",
