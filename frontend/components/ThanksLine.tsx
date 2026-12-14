@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const THANKS = ["family.", "friends.", "another year.", "grace that carried us.", "Christmas.", "coming home."];
+const THANKS = ["family.", "friends.", "another year.", "grace that carried us.","small joys.", "new beginnings.", "all we’ve overcome."];
 
 /**
  * "We give thanks for …", cycling through what the season is thankful for.
