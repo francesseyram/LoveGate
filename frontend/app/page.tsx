@@ -266,7 +266,9 @@ function CoverArt({
   onResolved?: (src: string | null) => void;
 }) {
   const [failed, setFailed] = useState(false);
-  const showImage = Boolean(event.coverPhotoUrl) && !failed;
+  const coverPhotoUrl =
+    event.slug === "homecoming-2026" ? "/assets/homecoming_flier.jpeg" : event.coverPhotoUrl;
+  const showImage = Boolean(coverPhotoUrl) && !failed;
   const isHero = variant === "hero";
 
   // A Christmas event with no flyer yet: its own white page in miniature, the
@@ -301,13 +303,13 @@ function CoverArt({
     >
       {showImage ? (
         <Image
-          src={event.coverPhotoUrl}
+          src={coverPhotoUrl}
           alt={`${event.name} flyer`}
           fill
           priority={isHero}
           sizes={isHero ? "(max-width: 1024px) 88vw, 420px" : "96px"}
           className="object-cover"
-          onLoad={() => onResolved?.(event.coverPhotoUrl)}
+          onLoad={() => onResolved?.(coverPhotoUrl)}
           onError={() => {
             setFailed(true);
             onResolved?.(null);
