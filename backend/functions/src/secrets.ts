@@ -3,6 +3,14 @@ import { defineSecret, defineString } from "firebase-functions/params";
 export const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
 
 /**
+ * Love Inc's own Paystack secret key (sk_test_… locally, sk_live_… in prod),
+ * so gifts settle to the fellowship's account. Set with
+ *   npx firebase-tools functions:secrets:set PAYSTACK_SECRET_KEY
+ * For the emulator, put it in functions/.secret.local (gitignored).
+ */
+export const PAYSTACK_SECRET_KEY = defineSecret("PAYSTACK_SECRET_KEY");
+
+/**
  * Sender for confirmation/reminder emails. The domain in this address MUST be
  * verified at https://resend.com/domains — Resend rejects anything else with a
  * 403 and the mail is silently never delivered.

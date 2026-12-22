@@ -2,6 +2,21 @@ import { Timestamp } from "firebase-admin/firestore";
 import { buildTicketRef } from "./search";
 import { chapterOf, eventEndsAt, eventSessions } from "./eventShape";
 import type { Chapter, EventTheme, SessionDoc } from "./eventShape";
+import type { GiftFields } from "./givingInput";
+
+export type OfferingStatus = "pending" | "paid";
+
+/**
+ * `offerings/{id}`: one online gift. The id is also the Paystack reference.
+ * Independent of events and registrations.
+ */
+export interface OfferingDoc extends GiftFields {
+  currency: "GHS";
+  status: OfferingStatus;
+  createdAt: Timestamp;
+  /** Set only by the server once Paystack confirms the charge. */
+  paidAt: Timestamp | null;
+}
 
 export type EventStatus = "draft" | "published";
 export type RegistrationStatus = "going" | "checked_in";

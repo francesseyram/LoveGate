@@ -20,6 +20,7 @@ export { getEventRoster, getEventStats, syncCheckIns } from "./roster";
 export { getEventDashboard, deleteRegistration } from "./dashboard";
 export { searchSelfCheckin, selfCheckIn } from "./selfCheckin";
 export { getThankYouRecipientCount, sendEventThankYou } from "./thanks";
+export { startGiving } from "./giving";
 export {
   sendUpcomingReminders,
   triggerManualReminder,
