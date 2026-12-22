@@ -5,6 +5,8 @@ import { db } from "./admin";
 import { PAYSTACK_SECRET_KEY, SITE_URL } from "./secrets";
 import { parseGiftInput, GiftInput } from "./givingInput";
 import { OfferingDoc } from "./types";
+import { GIVING_FUNDS, GivingFund } from "./givingInput";
+import { requireStaff } from "./checkin";
 import { chargeSettles, giverFacingStatus, isValidPaystackSignature, PaystackTransaction } from "./paystackCheck";
 
 /**
@@ -174,4 +176,42 @@ export const confirmGiving = onCall<{ reference?: unknown }>({ secrets: [PAYSTAC
 
   await markPaid(body.data);
   return { status: giverFacingStatus(body.data, offering.amountPesewas), ...summary };
+});
+
+/** How many individual gifts the staff page lists; totals still count every one. */
+const RECENT_GIFTS = 100;
+
+/**
+ * Staff-only view of what has come in: all-time totals per fund plus the
+ * latest paid gifts. Pending rows are left out, since they are only checkouts
+ * someone opened.
+ */
+export const getGivingSummary = onCall(async (request) => {
+  requireStaff(request);
+  // shortcut: reads every paid gift to total them, fine into the low thousands; switch to Firestore sum() aggregates past that.
+  const snap = await db.collection("offerings").where("status", "==", "paid").orderBy("paidAt", "desc").get();
+
+  const byFund = Object.fromEntries(GIVING_FUNDS.map((f) => [f, 0])) as Record<GivingFund, number>;
+  let totalPesewas = 0;
+  for (const doc of snap.docs) {
+    const o = doc.data() as OfferingDoc;
+    byFund[o.fund] = (byFund[o.fund] ?? 0) + o.amountPesewas;
+    totalPesewas += o.amountPesewas;
+  }
+
+  const gifts = snap.docs.slice(0, RECENT_GIFTS).map((doc) => {
+    const o = doc.data() as OfferingDoc;
+    return {
+      id: doc.id,
+      amountPesewas: o.amountPesewas,
+      fund: o.fund,
+      name: o.name,
+      email: o.email,
+      phone: o.phone,
+      channel: o.channel ?? "",
+      paidAt: o.paidAt?.toDate().toISOString() ?? "",
+    };
+  });
+
+  return { totalPesewas, count: snap.size, byFund, gifts };
 });
