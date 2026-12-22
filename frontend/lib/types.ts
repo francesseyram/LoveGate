@@ -188,3 +188,33 @@ export interface EventInput {
   /** One for an ordinary event; with several, each needs its own name. */
   sessions: Array<{ name: string; startsAt: string; location: string; locationUrl: string }>;
 }
+
+/* Giving — mirrors backend/functions/src/givingInput.ts and giving.ts */
+
+export const GIVING_FUNDS = ["offering", "tithe", "seed"] as const;
+export type GivingFund = (typeof GIVING_FUNDS)[number];
+
+/** Keep in step with MIN_GIFT_GHS / MAX_GIFT_GHS in the backend. */
+export const MIN_GIFT_GHS = 1;
+export const MAX_GIFT_GHS = 50_000;
+
+/** What /give sends to `startGiving`. Amount is in cedis; the server converts. */
+export interface GiftInput {
+  amount: number;
+  fund: GivingFund;
+  email: string;
+  name: string;
+  phone: string;
+}
+
+export interface StartGivingResult {
+  reference: string;
+  /** Paystack's hosted checkout page. */
+  authorizationUrl: string;
+}
+
+export interface ConfirmGivingResult {
+  status: "paid" | "pending" | "failed";
+  amountPesewas: number;
+  fund: GivingFund;
+}

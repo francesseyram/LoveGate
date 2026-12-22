@@ -10,6 +10,9 @@ import type {
   CheckInResult,
   UndoCheckInResult,
   SelfCheckinMatch,
+  GiftInput,
+  StartGivingResult,
+  ConfirmGivingResult,
 } from "./types";
 import type { RosterEntry } from "./offlineStore";
 
@@ -298,6 +301,22 @@ export async function sendEventThankYou(input: {
   resend?: boolean;
 }): Promise<ThankYouResult> {
   const call = httpsCallable<typeof input, ThankYouResult>(functions, "sendEventThankYou");
+  const { data } = await call(input);
+  return data;
+}
+
+/* -------------------------------------------------------------------------
+   Giving — mirrors backend/functions/src/giving.ts
+   ---------------------------------------------------------------------- */
+
+export async function startGiving(input: GiftInput): Promise<StartGivingResult> {
+  const call = httpsCallable<GiftInput, StartGivingResult>(functions, "startGiving");
+  const { data } = await call(input);
+  return data;
+}
+
+export async function confirmGiving(input: { reference: string }): Promise<ConfirmGivingResult> {
+  const call = httpsCallable<typeof input, ConfirmGivingResult>(functions, "confirmGiving");
   const { data } = await call(input);
   return data;
 }
