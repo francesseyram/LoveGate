@@ -16,6 +16,8 @@ export interface OfferingDoc extends GiftFields {
   createdAt: Timestamp;
   /** Set only by the server once Paystack confirms the charge. */
   paidAt: Timestamp | null;
+  /** Paystack's payment method once paid, e.g. "card" or "mobile_money". */
+  channel?: string;
 }
 
 export type EventStatus = "draft" | "published";

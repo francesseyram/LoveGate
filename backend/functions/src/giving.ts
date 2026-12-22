@@ -1,10 +1,11 @@
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { Timestamp } from "firebase-admin/firestore";
 import { db } from "./admin";
 import { PAYSTACK_SECRET_KEY, SITE_URL } from "./secrets";
 import { parseGiftInput, GiftInput } from "./givingInput";
 import { OfferingDoc } from "./types";
+import { chargeSettles, giverFacingStatus, isValidPaystackSignature, PaystackTransaction } from "./paystackCheck";
 
 /**
  * Online giving through Paystack's hosted checkout.
@@ -74,4 +75,103 @@ export const startGiving = onCall<GiftInput>({ secrets: [PAYSTACK_SECRET_KEY] },
   }
 
   return { reference: ref.id, authorizationUrl: body.data.authorization_url };
+});
+
+/**
+ * Flips an offering to `paid` if Paystack's transaction settles it. Shared by
+ * the webhook and confirmGiving, whichever arrives first; the transaction
+ * makes the second one a no-op.
+ */
+async function markPaid(tx: PaystackTransaction): Promise<void> {
+  if (!tx.reference) return;
+  const ref = db.collection("offerings").doc(tx.reference);
+  await db.runTransaction(async (t) => {
+    const snap = await t.get(ref);
+    if (!snap.exists) {
+      logger.warn("Paystack charge for an unknown offering", { reference: tx.reference });
+      return;
+    }
+    const offering = snap.data() as OfferingDoc;
+    if (offering.status === "paid") return;
+    if (!chargeSettles(tx, offering.amountPesewas)) {
+      logger.warn("Paystack charge does not settle offering", {
+        reference: tx.reference,
+        status: tx.status,
+        amount: tx.amount,
+        expected: offering.amountPesewas,
+        currency: tx.currency,
+      });
+      return;
+    }
+    t.update(ref, { status: "paid", paidAt: Timestamp.now(), channel: tx.channel ?? "" });
+  });
+}
+
+/**
+ * Paystack's server-to-server notice. Its URL goes in the Paystack dashboard
+ * (Settings → API Keys & Webhooks). This is what records a gift when the giver
+ * closes the tab before reaching /give/thanks.
+ */
+export const paystackWebhook = onRequest({ secrets: [PAYSTACK_SECRET_KEY] }, async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).send("Method not allowed");
+    return;
+  }
+  if (!isValidPaystackSignature(req.rawBody, req.headers["x-paystack-signature"], PAYSTACK_SECRET_KEY.value())) {
+    logger.warn("Rejected Paystack webhook with a bad signature");
+    res.status(401).send("Bad signature");
+    return;
+  }
+  const event = req.body as { event?: string; data?: PaystackTransaction };
+  if (event.event === "charge.success" && event.data) {
+    await markPaid(event.data);
+  }
+  // 200 for every signed event, or Paystack keeps retrying ones we ignore.
+  res.sendStatus(200);
+});
+
+interface VerifyResponse {
+  status: boolean;
+  message: string;
+  data?: PaystackTransaction;
+}
+
+/**
+ * Called by /give/thanks with the `?reference=` Paystack appends, so the page
+ * can say "thank you" without waiting on the webhook. Asks Paystack directly;
+ * the client's word is never taken.
+ */
+export const confirmGiving = onCall<{ reference?: unknown }>({ secrets: [PAYSTACK_SECRET_KEY] }, async (request) => {
+  const reference = typeof request.data?.reference === "string" ? request.data.reference : "";
+  // Firestore auto-ids: 20 alphanumerics. Also keeps the value safe in a URL path.
+  if (!/^[A-Za-z0-9]{20}$/.test(reference)) {
+    throw new HttpsError("invalid-argument", "That payment reference isn't valid.");
+  }
+  const snap = await db.collection("offerings").doc(reference).get();
+  if (!snap.exists) {
+    throw new HttpsError("not-found", "We couldn't find that gift.");
+  }
+  const offering = snap.data() as OfferingDoc;
+  const summary = { amountPesewas: offering.amountPesewas, fund: offering.fund };
+  if (offering.status === "paid") {
+    return { status: "paid" as const, ...summary };
+  }
+
+  let body: VerifyResponse;
+  try {
+    const res = await fetch(`${PAYSTACK_API}/transaction/verify/${reference}`, {
+      headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY.value()}` },
+    });
+    body = (await res.json()) as VerifyResponse;
+  } catch (err) {
+    body = { status: false, message: String(err) };
+  }
+  if (!body.status || !body.data) {
+    // Paystack unreachable or doesn't know it yet: let the page say "still confirming".
+    logger.warn("Paystack verify failed", { reference, message: body.message });
+    return { status: "pending" as const, ...summary };
+  }
+
+  await markPaid(body.data);
+  return { status: giverFacingStatus(body.data, offering.amountPesewas), ...summary };
 });
