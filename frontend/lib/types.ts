@@ -218,3 +218,24 @@ export interface ConfirmGivingResult {
   amountPesewas: number;
   fund: GivingFund;
 }
+
+/** One paid gift on /admin/giving. Mirrors getGivingSummary in backend giving.ts. */
+export interface GiftRow {
+  id: string;
+  amountPesewas: number;
+  fund: GivingFund;
+  name: string;
+  email: string;
+  phone: string;
+  /** "card", "mobile_money", … as Paystack reports it. */
+  channel: string;
+  paidAt: string;
+}
+
+export interface GivingSummary {
+  totalPesewas: number;
+  count: number;
+  byFund: Record<GivingFund, number>;
+  /** Latest paid gifts, newest first (capped server-side). */
+  gifts: GiftRow[];
+}

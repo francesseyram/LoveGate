@@ -13,6 +13,7 @@ import type {
   GiftInput,
   StartGivingResult,
   ConfirmGivingResult,
+  GivingSummary,
 } from "./types";
 import type { RosterEntry } from "./offlineStore";
 
@@ -318,5 +319,11 @@ export async function startGiving(input: GiftInput): Promise<StartGivingResult> 
 export async function confirmGiving(input: { reference: string }): Promise<ConfirmGivingResult> {
   const call = httpsCallable<typeof input, ConfirmGivingResult>(functions, "confirmGiving");
   const { data } = await call(input);
+  return data;
+}
+
+export async function getGivingSummary(): Promise<GivingSummary> {
+  const call = httpsCallable<void, GivingSummary>(functions, "getGivingSummary");
+  const { data } = await call();
   return data;
 }

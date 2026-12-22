@@ -28,6 +28,7 @@ const TABS = [
   { href: "/admin/reminders", label: "Reminders" },
   { href: "/admin/thank-you", label: "Thank-you" },
   { href: "/admin/events", label: "Events" },
+  { href: "/admin/giving", label: "Giving" },
 ];
 
 function GateMark({ className = "" }: { className?: string }) {
