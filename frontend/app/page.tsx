@@ -948,14 +948,24 @@ export default function HomePage() {
               LoveGate
             </span>
           </Link>
-          <Link
-            href="/login"
-            className={`flex min-h-11 items-center rounded-full px-3.5 text-[14px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-4 ${
-              christmas ? "text-ink/60 hover:bg-ink/5 hover:text-ink" : "text-cream/60 hover:bg-white/10 hover:text-cream"
-            }`}
-          >
-            Staff sign-in
-          </Link>
+          <nav className="flex items-center gap-1">
+            <Link
+              href="/give"
+              className={`flex min-h-11 items-center rounded-full px-3.5 text-[14px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-4 ${
+                christmas ? "text-[#1F5C42] hover:bg-ink/5" : "text-gold hover:bg-white/10"
+              }`}
+            >
+              Give
+            </Link>
+            <Link
+              href="/login"
+              className={`flex min-h-11 items-center rounded-full px-3.5 text-[14px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-4 ${
+                christmas ? "text-ink/60 hover:bg-ink/5 hover:text-ink" : "text-cream/60 hover:bg-white/10 hover:text-cream"
+              }`}
+            >
+              Staff sign-in
+            </Link>
+          </nav>
         </div>
       </header>
 
@@ -1027,6 +1037,12 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-col gap-2.5 md:items-end">
+            <Link
+              href="/give"
+              className="-my-1 inline-flex min-h-11 items-center rounded text-[14.5px] font-semibold text-gold underline-offset-4 transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:justify-end"
+            >
+              Give to Love Inc
+            </Link>
             <Link
               href="/login"
               className="-my-1 inline-flex min-h-11 items-center rounded text-[14.5px] font-semibold text-cream/70 underline-offset-4 transition hover:text-cream hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:justify-end"
