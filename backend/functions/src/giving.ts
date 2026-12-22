@@ -125,8 +125,16 @@ export const paystackWebhook = onRequest({ secrets: [PAYSTACK_SECRET_KEY] }, asy
     return;
   }
   const event = req.body as { event?: string; data?: PaystackTransaction };
-  if (event.event === "charge.success" && event.data) {
-    await markPaid(event.data);
+  if (event.event === "charge.success" && event.data?.reference) {
+    // Paystack's charge.success sample doesn't document `requested_amount`, and
+    // without it a gift whose giver paid the fee can't be matched. Ask the
+    // Verify API, which does carry it; if that fails, the payload still settles
+    // every gift where the fee wasn't passed on.
+    const tx =
+      event.data.requested_amount === undefined
+        ? (await verifyTransaction(event.data.reference)) ?? event.data
+        : event.data;
+    await markPaid(tx);
   }
   // 200 for every signed event, or Paystack keeps retrying ones we ignore.
   res.sendStatus(200);
@@ -136,6 +144,24 @@ interface VerifyResponse {
   status: boolean;
   message: string;
   data?: PaystackTransaction;
+}
+
+/** Paystack's own record of a transaction, or null if it can't be had right now. */
+async function verifyTransaction(reference: string): Promise<PaystackTransaction | null> {
+  let body: VerifyResponse;
+  try {
+    const res = await fetch(`${PAYSTACK_API}/transaction/verify/${encodeURIComponent(reference)}`, {
+      headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY.value()}` },
+    });
+    body = (await res.json()) as VerifyResponse;
+  } catch (err) {
+    body = { status: false, message: String(err) };
+  }
+  if (!body.status || !body.data) {
+    logger.warn("Paystack verify failed", { reference, message: body.message });
+    return null;
+  }
+  return body.data;
 }
 
 /**
@@ -159,23 +185,14 @@ export const confirmGiving = onCall<{ reference?: unknown }>({ secrets: [PAYSTAC
     return { status: "paid" as const, ...summary };
   }
 
-  let body: VerifyResponse;
-  try {
-    const res = await fetch(`${PAYSTACK_API}/transaction/verify/${reference}`, {
-      headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY.value()}` },
-    });
-    body = (await res.json()) as VerifyResponse;
-  } catch (err) {
-    body = { status: false, message: String(err) };
-  }
-  if (!body.status || !body.data) {
+  const tx = await verifyTransaction(reference);
+  if (!tx) {
     // Paystack unreachable or doesn't know it yet: let the page say "still confirming".
-    logger.warn("Paystack verify failed", { reference, message: body.message });
     return { status: "pending" as const, ...summary };
   }
 
-  await markPaid(body.data);
-  return { status: giverFacingStatus(body.data, offering.amountPesewas), ...summary };
+  await markPaid(tx);
+  return { status: giverFacingStatus(tx, offering.amountPesewas), ...summary };
 });
 
 /** How many individual gifts the staff page lists; totals still count every one. */

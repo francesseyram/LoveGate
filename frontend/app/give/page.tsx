@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { FunctionsError } from "firebase/functions";
 import { getCallableErrorMessage, startGiving } from "@/lib/functions";
 import { GIVING_FUNDS, MAX_GIFT_GHS, MIN_GIFT_GHS, type GivingFund } from "@/lib/types";
 
@@ -27,6 +28,19 @@ const labelClass = "text-[12.5px] font-bold tracking-[0.12em] text-cream/55 uppe
 function parseAmount(raw: string): number {
   const cleaned = raw.replace(/,/g, "").trim();
   return cleaned ? Number(cleaned) : NaN;
+}
+
+/**
+ * startGiving answers "unavailable" when Paystack can't be reached. The shared
+ * mapper words that code for door staff ("check your connection"), which
+ * wrongly blames the giver's internet, so it is replaced here.
+ */
+const PAYMENT_UNAVAILABLE_MESSAGE =
+  "We couldn't start your payment just now. Nothing was charged. Please try again in a minute.";
+
+function giveErrorMessage(err: unknown): string {
+  if (err instanceof FunctionsError && err.code === "functions/unavailable") return PAYMENT_UNAVAILABLE_MESSAGE;
+  return getCallableErrorMessage(err);
 }
 
 function formatGhs(n: number): string {
@@ -74,7 +88,7 @@ export default function GivePage() {
       // Leave the button in its busy state: the page is navigating away.
       window.location.assign(authorizationUrl);
     } catch (err) {
-      setError(getCallableErrorMessage(err));
+      setError(giveErrorMessage(err));
       setSubmitting(false);
     }
   }

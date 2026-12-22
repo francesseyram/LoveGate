@@ -17,7 +17,10 @@ export function isValidPaystackSignature(rawBody: Buffer | string, signature: un
 export interface PaystackTransaction {
   status?: string;
   reference?: string;
+  /** What the giver was charged, including Paystack's fee when the dashboard passes fees to the customer. */
   amount?: number;
+  /** The amount sent to /transaction/initialize, before any fee added for the customer. */
+  requested_amount?: number;
   currency?: string;
   channel?: string;
 }
@@ -26,9 +29,16 @@ export interface PaystackTransaction {
  * Only a successful charge for exactly the amount we asked for counts. A
  * tampered or partial amount is left `pending` for staff to look at, never
  * marked paid.
+ *
+ * Compares `requested_amount`, not `amount`: when Paystack is set to pass its
+ * fee to the customer, `amount` = `requested_amount` + `fees` (the Verify
+ * Transaction sample at paystack.com/docs/api/transaction/#verify shows
+ * 40333 = 30050 + 10283), so `amount` would never match. When the fee isn't
+ * passed on the two are equal. Falls back to `amount` for payloads that
+ * don't carry `requested_amount`.
  */
 export function chargeSettles(tx: PaystackTransaction, expectedPesewas: number): boolean {
-  return tx.status === "success" && tx.amount === expectedPesewas && tx.currency === "GHS";
+  return tx.status === "success" && (tx.requested_amount ?? tx.amount) === expectedPesewas && tx.currency === "GHS";
 }
 
 /** What the thanks page shows, from Paystack's transaction status. */
